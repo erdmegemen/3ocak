@@ -79,10 +79,30 @@
 <section id="finalKatman" class="katman gizli gecirgen">
   <h1 class="baslik buyuk" id="finalYazi"></h1>
   <p class="altyazi" id="finalAlt"></p>
-  <div class="final-btnler">
+  <div class="final-btnler" id="finalBtnler">
     <button class="ince-btn gizli" id="kuponlar">kuponların</button>
     <button class="ince-btn" id="tekrar">baştan izle</button>
   </div>
+</section>
+
+<!-- ana ekran (sonraki ziyaretler) -->
+<section id="evKatman" class="katman gizli">
+  <h1 class="baslik" id="evBaslik"></h1>
+  <p class="altyazi" id="evAlt"></p>
+  <nav class="ev-menu" id="evMenu"></nav>
+  <div id="evOyunlar" class="gunler ev-oyunlar" hidden></div>
+  <div class="final-btnler" id="evAltBtnler"><button class="ince-btn" id="evBastan" type="button"></button></div>
+</section>
+<button id="evDonBtn" class="ev-don gizli" type="button"></button>
+
+<!-- geleceğe mektup -->
+<button id="gelecekBtn" class="ince-btn gelecek-btn gizli" type="button"><span class="gelecek-ikon"></span> <span class="gelecek-ad"></span></button>
+<section id="gelecekKatman" class="panel gizli">
+  <article class="mektup gelecek-mektup">
+    <button class="kapat" id="gelecekKapat" aria-label="Kapat">×</button>
+    <p class="mektup-tarih" id="gelecekTarih"></p>
+    <div id="gelecekMetin" class="mektup-metin"></div>
+  </article>
 </section>
 
 <!-- oyun paneli -->

@@ -146,6 +146,10 @@ window.ICERIK = {
   // Finalde, beklerken kaç kalp gönderdiğini söyleyen cümle ({sayi} yerine sayı gelir)
   finalKalp: "Beklerken bana {sayi} kalp gönderdin. Hepsini aldım.",
 
+  // GELECEĞE MEKTUP (isteğe bağlı): finalde ve ana ekranda kilitli küçük bir zarf görünür, tarihi gelince açılır.
+  // Tarih ve metin boşsa hiç görünmez. Örnek: tarih: "2028-01-03", baslik: "Bir yıl sonra", metin: ["…", "…"]
+  gelecekMektup: { tarih: "", baslik: "", metin: [] },
+
   // ── SİTEDEKİ DİĞER KÜÇÜK YAZILAR ── ({...} olanlara otomatik değer gelir)
   yazilar: {
     kapiYazi: "Sana bir şey hazırladım",
@@ -190,5 +194,18 @@ window.ICERIK = {
     kuponZaten: "Bu kupon zaten sende 😌",
     tekrarOyna: "tekrar oyna",
     sarkiListesiBaslik: "Sana söylemek istediğim şarkılar",
+    // ana ekran: final bir kez görüldükten sonraki ziyaretlerde açılır
+    evAlt: "",                       // başlığın altında küçük bir cümle (boşsa görünmez)
+    evMektup: "Mektup",
+    evAnilar: "Anılar",
+    evKuponlar: "Kuponlar",
+    evSarkilar: "Şarkılar",
+    evOyunlar: "Oyunlar",
+    evGeri: "geri dön",              // mektubun altında, ana ekrana döner
+    evDon: "‹ geri",                 // anılarda sol üstte
+    // geleceğe mektup düğmesi ({tarih} → "3 Ocak 2028'de")
+    gelecekKilitli: "{tarih} açılır",
+    gelecekAcik: "bir mektup daha",
+    gelecekErken: "Daha değil. O gün gelince açılır.",
   },
 };

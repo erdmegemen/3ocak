@@ -195,6 +195,7 @@ body{color:var(--yazi);font-family:var(--serif);overflow:hidden;-webkit-tap-high
 .kupon-damga{position:absolute;right:14px;top:8px;font-size:9px;letter-spacing:.3em;color:#a8323e;opacity:.6}
 .final-btnler{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .final-btnler .ince-btn{margin-top:46px}
+.final-btnler .gizli{display:none}
 
 /* çalar */
 .calar{position:fixed;z-index:5;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:4px;
@@ -226,6 +227,37 @@ body{color:var(--yazi);font-family:var(--serif);overflow:hidden;-webkit-tap-high
 .ses-kutu input[type=range]{width:140px;accent-color:#f0d29a;touch-action:none}
 .ses-sessiz{background:none;border:1px solid rgba(240,210,154,.4);border-radius:999px;color:var(--yazi);font:italic 13px var(--serif);padding:5px 12px;cursor:pointer;white-space:nowrap}
 
+/* ana ekran */
+[hidden]{display:none!important}
+#evKatman{isolation:isolate}
+#evKatman::before{content:"";position:absolute;left:50%;top:50%;width:min(130vw,900px);height:min(80vh,620px);transform:translate(-50%,-50%);
+  background:radial-gradient(closest-side,rgba(6,4,14,.5),rgba(6,4,14,.2) 60%,rgba(6,4,14,0));pointer-events:none;z-index:-1}
+.ev-menu{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:4vh;width:min(92vw,420px)}
+.ev-menu .ev-btn{flex:0 0 calc((100% - 20px) / 3)}
+.ev-btn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px 12px;border-radius:18px;cursor:pointer;color:var(--yazi);
+  background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid rgba(240,210,154,.25);
+  font:italic 15px var(--serif);letter-spacing:.04em;transition:transform .15s,border-color .3s}
+.ev-btn:active{transform:scale(.96)}
+.ev-ikon{font-size:24px;font-style:normal}
+.ev-oyunlar{margin-top:14px}
+#evKatman .ince-btn{color:var(--altin);background:rgba(8,6,16,.35)}
+#evKatman .final-btnler .ince-btn{margin-top:4vh}
+.ev-don{position:fixed;z-index:5;left:12px;top:calc(12px + env(safe-area-inset-top));padding:8px 16px;border-radius:999px;cursor:pointer;
+  background:rgba(10,12,24,.6);border:1px solid rgba(240,210,154,.35);color:var(--altin);font:italic 14px var(--serif);transition:opacity .8s}
+@media (orientation:landscape) and (max-height:520px){
+  .ev-menu{width:min(94vw,640px);margin-top:2vh;flex-wrap:nowrap}
+  .ev-menu .ev-btn{flex:1 1 0}
+  .ev-btn{padding:10px 4px 8px}
+  #evKatman .baslik{font-size:clamp(32px,9vh,54px)}
+}
+/* geleceğe mektup */
+.gelecek-btn{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+#finalKatman .gelecek-btn,#evKatman .gelecek-btn{margin-top:16px}
+.gelecek-btn.kilit{opacity:.6}
+.gelecek-ikon{font-style:normal}
+#gelecekKatman{z-index:8}
+.gelecek-mektup{max-height:84vh;cursor:auto;padding-top:40px}
+.gelecek-mektup .kapat{background:rgba(0,0,0,.06);color:var(--murekkep)}
 /* zarf: basılı tutarken ipucu geri çekilir; kısa dokunuşta ipucu nabız gibi atar */
 #zarfYazi{transition:opacity .5s}
 #zarfKatman.tutuluyor #zarfYazi{opacity:.12;animation:none}

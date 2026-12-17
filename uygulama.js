@@ -603,7 +603,13 @@ if (!(window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPerm
 function katman(id, acik) { $(id).classList.toggle("gizli", !acik); }
 
 // ───────────── kalp sayacı / gizli notlar ─────────────
-const ANAHTAR = (tp ? "onizleme-" : "") + "3ocak-kalp";
+const ON = tp ? "onizleme-" : "";          // önizlemede kayıtlar ayrı tutulur
+const ANAHTAR = ON + "3ocak-kalp";
+const FINAL_ANAHTAR = ON + "3ocak-final-goruldu";
+const kayitOku = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const kayitYaz = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+// "baştan izle": bir sonraki açılışta ana ekran yerine her şey baştan
+function bastanIzle() { try { sessionStorage.setItem("3ocak-bastan", "1"); } catch (e) {} location.reload(); }
 let toplam = +(localStorage.getItem(ANAHTAR) || 0);
 const notlar = (C.gizliNotlar || []).slice();
 let notZaman;
@@ -979,14 +985,17 @@ async function kartlariKur() {
     scene.add(m); anilarKart.push(m);
   }
 }
-async function anilar() {
+async function anilar(evden = false) {
   asama = "anilar";
   await kartlariKur();
+  anilarKart.forEach((m) => { m.userData.odak = false; m.visible = true; });
+  $("fotoIpucu").style.opacity = "";
+  $("evDonBtn").classList.toggle("gizli", !evden);
   katman("fotoKatman", true);
   let sira = -1, mesgul = false;
   const git = async (yeni) => {
-    if (mesgul || yeni < 0) return;
-    if (yeni >= anilarKart.length) { dokunmaDinleyici = null; katman("fotoKatman", false); mektup(); return; }
+    if (mesgul || yeni < 0 || asama !== "anilar") return;
+    if (yeni >= anilarKart.length) { dokunmaDinleyici = null; katman("fotoKatman", false); evden ? ev() : mektup(); return; }
     mesgul = true;
     const eski = anilarKart[sira];
     if (eski) { eski.userData.odak = false; const r0 = eski.rotation.y, r1 = eski.rotation.z; tween(1.5, (k) => { eski.rotation.y = r0 + (eski.userData.rotY - r0) * k; eski.rotation.z = r1 + (eski.userData.rotZ - r1) * k; }); }
@@ -1009,6 +1018,8 @@ async function anilar() {
   };
   git(0);
 }
+
+const anilarBaslat = (evden) => anilar(evden);
 
 // ───────────── 5) mektup ─────────────
 // Kendi hızında: her dokunuşta (ya da aşağı kaydırdıkça) bir paragraf belirir. Zamanlayıcı yok.
@@ -1142,10 +1153,94 @@ async function final() {
     setTimeout(yagmur, 260);
   };
   yagmur();
-  $("tekrar").onclick = () => location.reload();
+  $("tekrar").onclick = bastanIzle;
   if (window.OYUN && OYUN.kuponSayisi()) { const kb = $("kuponlar"); kb.classList.remove("gizli"); kb.onclick = OYUN.kuponlariGoster; }
+  gelecekGoster($("finalKatman"));
+  kayitYaz(FINAL_ANAHTAR, "1");     // bir dahaki ziyarette ana ekran açılır
   dokunmaDinleyici = () => {};
 }
+
+// ───────────── 7) ana ekran (final bir kez görüldükten sonraki ziyaretler) ─────────────
+const EV_POS = new THREE.Vector3(0, 26, -70), EV_LOOK = new THREE.Vector3(0, 34, -200);
+let evKuruldu = false;
+function ev() {
+  const ilk = !evKuruldu;
+  asama = "ev"; bekleyisModu = false; dokunmaDinleyici = null; mektupIleri = null;
+  ["fotoKatman", "mektupKatman", "finalKatman", "girisKatman", "zarfKatman", "bekle", "duzAnilar"].forEach((k) => $(k) && katman(k, false));
+  $("evDonBtn").classList.add("gizli");
+  if (GL) { if (ilk) { rig.pos.copy(EV_POS); rig.look.copy(EV_LOOK); } else kameraGit(EV_POS, EV_LOOK, 3, yumusak, 2); }
+  if (ilk) {
+    evKuruldu = true;
+    $("evBaslik").textContent = C.hitap || "";
+    $("evAlt").textContent = Y("evAlt");
+    const menu = $("evMenu"), oy = $("evOyunlar");
+    const sec = [
+      ["💌", "evMektup", async () => { katman("evKatman", false); jiroBaslat(); if (GL) await kartlariKur(); mektup(true); }],
+      ["📷", "evAnilar", () => { katman("evKatman", false); jiroBaslat(); anilarBaslat(true); }],
+    ];
+    if (window.OYUN) sec.push(["🎟️", "evKuponlar", () => OYUN.kuponlariGoster()]);
+    if (window.OYUN && liste.length) sec.push(["🎵", "evSarkilar", sarkiListesiAc]);
+    if (window.OYUN && Object.keys(C.oyunlar || {}).length) sec.push(["✨", "evOyunlar", () => {
+      if (!oy.dataset.kuruldu) { oy.dataset.kuruldu = 1; OYUN.gunleriCiz(simdi, oy); }
+      oy.hidden = !oy.hidden;
+    }]);
+    sec.forEach(([ikon, y, f]) => {
+      const b = document.createElement("button"); b.className = "ev-btn"; b.type = "button";
+      b.innerHTML = `<span class="ev-ikon"></span><span class="ev-ad"></span>`;
+      b.firstChild.textContent = ikon; b.lastChild.textContent = Y(y);
+      b.onclick = () => { titre(8); f(); };
+      menu.append(b);
+    });
+    $("evBastan").textContent = Y("bastanIzle");
+    $("evBastan").onclick = bastanIzle;
+    $("evDonBtn").textContent = Y("evDon");
+    $("evDonBtn").onclick = () => { if (asama === "anilar") { katman("fotoKatman", false); ev(); } };
+  }
+  gelecekGoster($("evKatman"));
+  katman("evKatman", true);
+}
+
+// ───────────── geleceğe mektup (belli bir tarihte açılır) ─────────────
+const GM = C.gelecekMektup || {};
+const gmZaman = GM.tarih ? new Date(String(GM.tarih).length <= 10 ? GM.tarih + "T00:00:00+03:00" : GM.tarih).getTime() : NaN;
+const gmVar = !isNaN(gmZaman) && (GM.metin || []).some((x) => String(x).trim());
+const tarihYaz = (ms) => new Date(ms).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Istanbul" });
+// "3 Ocak 2028" → "3 Ocak 2028'de" (sayının okunuşuna göre -de/-da/-te/-ta)
+function bulunmaEki(s) {
+  const n = (String(s).match(/(\d+)\D*$/) || [])[1];
+  if (!n) return s;
+  let ek;
+  if (/000$/.test(n) || /00$/.test(n)) ek = "de";                       // bin, yüz
+  else if (n.endsWith("0")) ek = { 1: "da", 2: "de", 3: "da", 4: "ta", 5: "de", 6: "ta", 7: "te", 8: "de", 9: "da" }[n[n.length - 2]];
+  else ek = { 1: "de", 2: "de", 3: "te", 4: "te", 5: "te", 6: "da", 7: "de", 8: "de", 9: "da" }[n[n.length - 1]];
+  return `${s}'${ek}`;
+}
+function gelecekGoster(kutu) {
+  const b = $("gelecekBtn");
+  if (!gmVar || !kutu) return;
+  kutu.append(b); b.classList.remove("gizli");
+  const acik = simdi() >= gmZaman;
+  b.classList.toggle("kilit", !acik);
+  b.querySelector(".gelecek-ikon").textContent = acik ? "💌" : "🔒";
+  b.querySelector(".gelecek-ad").textContent = acik ? Y("gelecekAcik") : Y("gelecekKilitli", { tarih: bulunmaEki(tarihYaz(gmZaman)) });
+}
+$("gelecekBtn").onclick = (e) => {
+  const b = e.currentTarget;
+  if (simdi() < gmZaman) {
+    b.classList.remove("sallan"); void b.offsetWidth; b.classList.add("sallan"); titre([15, 40, 15]);
+    return notGoster(Y("gelecekErken"));
+  }
+  const m = $("gelecekMetin"); m.innerHTML = "";
+  [GM.baslik, ...(GM.metin || [])].filter((x) => String(x || "").trim()).forEach((x, i) => {
+    const p = document.createElement("p"); p.textContent = x; p.className = "gor"; m.append(p);
+  });
+  $("gelecekTarih").textContent = tarihYaz(gmZaman);
+  $("gelecekKatman").classList.remove("gizli");
+  $("gelecekKatman").querySelector(".mektup").scrollTop = 0;
+};
+const gelecekKapat = () => $("gelecekKatman").classList.add("gizli");
+$("gelecekKapat").onclick = gelecekKapat;
+$("gelecekKatman").addEventListener("click", (e) => e.target === e.currentTarget && gelecekKapat());
 
 // ───────────── döngü ─────────────
 let onceki = performance.now();
@@ -1292,13 +1387,17 @@ addEventListener("resize", () => {
   titre(20);
   // Önizleme için: ?tarih=2027-01-03&adim=anilar | mektup | final
   const adim = new URLSearchParams(location.search).get("adim");
-  // zarf açılana kadar bekleyiş listesi; doğrudan bir sahneye atlanıyorsa tam liste, açılış şarkısından
-  bekleyisModu = simdi() < acilis || !adim;
+  // Final bir kez görüldüyse sonraki ziyaretlerde ana ekran (önizleme: &adim=ev)
+  let bastan = null; try { bastan = sessionStorage.getItem("3ocak-bastan"); sessionStorage.removeItem("3ocak-bastan"); } catch (e) {}
+  const evGit = simdi() >= acilis && (adim === "ev" || (!adim && !bastan && !!kayitOku(FINAL_ANAHTAR)));
+  // zarf açılana kadar bekleyiş listesi; doğrudan bir sahneye ya da ana ekrana gidiliyorsa tam liste, açılış şarkısından
+  bekleyisModu = simdi() < acilis || (!adim && !evGit);
   if (!bekleyisModu && liste.length) listeBasi(ACILIS_I);
   if (simdi() < acilis ? C.bekleyisteMuzik !== false : true) muzikBaslat();
   calicilariUyandir();
   yk.classList.add("gizli"); setTimeout(() => yk.remove(), 1500);
   if (simdi() < acilis) return geriSayim();
+  if (evGit) { scene.remove(zarf); return ev(); }
   if (!adim) return zarfAsamasi();
   scene.remove(zarf); rig.pos.set(0, 0, -30); rig.look.set(0, 0, -70);
   if (adim === "anilar") return anilar();
