@@ -344,7 +344,18 @@ function kalpAt(merkez, adet, tur = "patla") {
     m.scale.setScalar(0.01);
   }
 }
+// WebGL yoksa kalpler HTML olarak uçar
+function cssKalp(x, y, n = 6) {
+  const renk = ["#ff6f8a", "#e8a0ad", "#f0d29a", "#ffc1cc"];
+  for (let i = 0; i < n; i++) {
+    const k = document.createElement("span"); k.className = "css-kalp"; k.textContent = "♥";
+    const a = rnd(-Math.PI, 0), r = rnd(40, 110);
+    k.style.cssText = `left:${x}px;top:${y}px;--c:${sec(renk)};--s:${rnd(14, 26) | 0}px;--x:${(Math.cos(a) * r) | 0}px;--y:${(Math.sin(a) * r - 30) | 0}px;--r:${rnd(-40, 40) | 0}deg`;
+    document.body.append(k); setTimeout(() => k.remove(), 1500);
+  }
+}
 window.kalpEkran = (x, y, n) => {
+  if (!GL) return cssKalp(x, y, Math.min(8, Math.ceil(n / 2)));
   ndc.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   kalpAt(ray.ray.at(4.5, new THREE.Vector3()), n);
@@ -572,7 +583,8 @@ addEventListener("pointerup", (e) => {
   ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const kaydir = Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : 0;
-  kalpAt(ray.ray.at(4.5, new THREE.Vector3()), kaydir ? 6 : 14);
+  if (GL) kalpAt(ray.ray.at(4.5, new THREE.Vector3()), kaydir ? 6 : 14);
+  else cssKalp(e.clientX, e.clientY, kaydir ? 3 : 6);
   titre(12);
   dokunmaDinleyici && dokunmaDinleyici({ ray, kaydir });
 });
@@ -788,17 +800,13 @@ async function geriSayim() {
   $("dokunYazi").textContent = C.bekleme.dokun || "";
   if (toplam) $("kalpSayac").classList.remove("gizli");
   zarfYerles();
-  for (const [i, ip] of C.ipuclari.filter((i) => new Date(i.tarih).getTime() <= simdi()).entries()) {
-    const m = await polaroidYap(ip);
-    m.userData = { i, odak: false };
-    scene.add(m); ipucuKartlari.push(m);
-  }
-  ipucuYerles();
+  await ipuclariGuncelle();
   window.OYUN && OYUN.gunleriCiz(simdi, $("gunler"));
   katman("bekle", true);
   dokunmaDinleyici = ({ ray }) => {
     if (C.bekleyisteMuzik && !muzikBasladi) muzikBaslat();
     kalpSay();
+    if (!GL) return;
     const vur = ray.intersectObjects([...ipucuKartlari, zarf], true)[0];
     const kart = vur && ipucuKartlari.find((k) => k === vur.object);
     if (kart) { kart.userData.odak = !kart.userData.odak; ipucuKartlari.forEach((k) => k !== kart && (k.userData.odak = false)); $("bekle").classList.toggle("odakta", kart.userData.odak); return; }
@@ -816,6 +824,29 @@ async function geriSayim() {
     $("dk").textContent = iki(Math.floor(k / 6e4) % 60);
     $("sn").textContent = iki(Math.floor(k / 1e3) % 60);
   }, 250);
+}
+// Tarihi gelmiş ipuçlarını ekler (sayfa açıkken gece yarısı geçilirse yenisi canlı belirir)
+const gosterilenIpucu = new Set();
+let ipucuMesgul = false;
+async function ipuclariGuncelle() {
+  if (ipucuMesgul) return; ipucuMesgul = true;
+  let yeni = false;
+  for (const [i, ip] of (C.ipuclari || []).entries()) {
+    if (gosterilenIpucu.has(i) || new Date(ip.tarih).getTime() > simdi()) continue;
+    gosterilenIpucu.add(i);
+    if (GL) {
+      const m = await polaroidYap(ip);
+      m.userData = { i: ipucuKartlari.length, odak: false };
+      scene.add(m); ipucuKartlari.push(m); yeni = m;
+    } else {
+      const f = document.createElement("figure"); f.className = "duz-polaroid kucuk";
+      f.innerHTML = `<img alt="" decoding="async"><figcaption></figcaption>`;
+      f.firstChild.src = ip.foto; f.lastChild.textContent = ip.yazi || "";
+      $("duzIpuclari").append(f);
+    }
+  }
+  if (GL) { ipucuYerles(); if (yeni && asama === "bekle" && gosterilenIpucu.size > 0) yeni.scale.setScalar(0.01); }
+  ipucuMesgul = false;
 }
 function zarfYerles() {
   const b = asama === "bekle";
@@ -899,6 +930,12 @@ async function zarfAc() {
   bekleyisModu = false; muzikBaslat(C.acilisSarkisi || 1); titre([30, 60, 30]);
   katman("zarfKatman", false);
   asama = "aciliyor";
+  if (!GL) {      // sade sürüm: HTML zarf açılır
+    duzZarf.classList.add("acik"); $("zarfKatman").classList.add("aciliyor");
+    await bekle(2600);
+    $("zarfKatman").classList.remove("aciliyor");
+    return giris();
+  }
   const kh = H * 0.62;
   tween(1.4, (k) => (zs.odak = k));
   tween(6, (k) => (zs.isik = Math.sin(k * Math.PI) * 0.6));
@@ -968,7 +1005,7 @@ async function giris() {
   await bekle(1800);
   katman("girisKatman", false);
   await bekle(600);
-  anilar();
+  anilarBaslat();
 }
 
 // ───────────── 4) anılar ─────────────
@@ -1019,7 +1056,26 @@ async function anilar(evden = false) {
   git(0);
 }
 
-const anilarBaslat = (evden) => anilar(evden);
+const anilarBaslat = (evden) => (GL ? anilar(evden) : duzAnilar(evden));
+// sade sürüm: fotoğraflar alt alta, kaydırarak
+function duzAnilar(evden = false) {
+  asama = "anilar";
+  const k = $("duzAnilar"), l = $("duzListe");
+  if (!l.children.length) {
+    for (const f of C.fotograflar || []) {
+      const e = document.createElement("figure"); e.className = "duz-polaroid";
+      e.innerHTML = `<img alt="" decoding="async" loading="lazy"><figcaption><span></span><small></small></figcaption>`;
+      e.querySelector("img").src = f.foto; e.querySelector("span").textContent = f.not || ""; e.querySelector("small").textContent = f.tarih || "";
+      l.append(e);
+    }
+  }
+  const b = $("duzDevam");
+  b.textContent = evden ? Y("evGeri") : Y("mektupDevam");
+  b.onclick = () => { katman("duzAnilar", false); evden ? ev() : mektup(); };
+  $("evDonBtn").classList.toggle("gizli", !evden);
+  k.scrollTop = 0;
+  katman("duzAnilar", true);
+}
 
 // ───────────── 5) mektup ─────────────
 // Kendi hızında: her dokunuşta (ya da aşağı kaydırdıkça) bir paragraf belirir. Zamanlayıcı yok.
@@ -1112,6 +1168,11 @@ const nabiz = (t) => { const f = (t / 1.15) % 1; return Math.exp(-Math.pow((f - 
 async function final() {
   asama = "final";
   katman("mektupKatman", false);
+  if (GL) await finalKalp();
+  else await bekle(1500);
+  finalYazilari();
+}
+async function finalKalp() {
   const son = anilarKart[anilarKart.length - 1].userData.ev;
   const kamP = new THREE.Vector3(0, 0, son.z - 30), merkez = new THREE.Vector3(0, 0, son.z - 100);
   const uzak = kamP.z - merkez.z;
@@ -1140,12 +1201,15 @@ async function final() {
   await kameraGit(kamP, merkez, 3.2);
   tween(6, (k) => (yMat.uniforms.uMorf.value = k), (k) => k * k * (3 - 2 * k));
   await bekle(3200);
+}
+function finalYazilari() {
   $("finalYazi").textContent = C.final;
   $("finalAlt").textContent = toplam > 0 ? String(C.finalKalp || "").replace("{sayi}", toplam) : "";
   katman("finalKatman", true);
   titre([40, 80, 40, 80, 120]);
   const yagmur = () => {
     if (asama !== "final") return;
+    if (!GL) { cssKalp(rnd(0, innerWidth), rnd(innerHeight * 0.1, innerHeight * 0.9), 2); return setTimeout(yagmur, 900); }
     const ileri = new THREE.Vector3(); camera.getWorldDirection(ileri);
     const o = camera.position.clone().addScaledVector(ileri, 9);
     const gen = 2 * 9 * tanYari() * camera.aspect;
@@ -1194,7 +1258,7 @@ function ev() {
     $("evBastan").textContent = Y("bastanIzle");
     $("evBastan").onclick = bastanIzle;
     $("evDonBtn").textContent = Y("evDon");
-    $("evDonBtn").onclick = () => { if (asama === "anilar") { katman("fotoKatman", false); ev(); } };
+    $("evDonBtn").onclick = () => { if (asama === "anilar") { katman("fotoKatman", false); katman("duzAnilar", false); ev(); } };
   }
   gelecekGoster($("evKatman"));
   katman("evKatman", true);
@@ -1400,8 +1464,8 @@ addEventListener("resize", () => {
   if (evGit) { scene.remove(zarf); return ev(); }
   if (!adim) return zarfAsamasi();
   scene.remove(zarf); rig.pos.set(0, 0, -30); rig.look.set(0, 0, -70);
-  if (adim === "anilar") return anilar();
-  await kartlariKur();
+  if (adim === "anilar") return anilarBaslat();
+  if (GL) await kartlariKur();
   if (adim === "mektup") return mektup();
   if (adim === "final") return final();
   zarfAsamasi();

@@ -258,6 +258,46 @@ body{color:var(--yazi);font-family:var(--serif);overflow:hidden;-webkit-tap-high
 #gelecekKatman{z-index:8}
 .gelecek-mektup{max-height:84vh;cursor:auto;padding-top:40px}
 .gelecek-mektup .kapat{background:rgba(0,0,0,.06);color:var(--murekkep)}
+/* ── WebGL yoksa: sade sürüm ── */
+.duz-ipuclari{display:none}
+html.duz #sahne{display:none}
+html.duz body{background:radial-gradient(ellipse at 30% 18%,rgba(109,63,168,.28),transparent 60%),radial-gradient(ellipse at 78% 72%,rgba(201,81,106,.2),transparent 55%),
+  radial-gradient(ellipse at 50% 100%,rgba(47,79,168,.18),transparent 60%),#070914}
+html.duz body::before,html.duz body::after{content:"";position:fixed;inset:0;pointer-events:none;
+  background-image:radial-gradient(circle at 42px 105px,#fff 0.75px,transparent 1.50px),radial-gradient(circle at 141px 28px,#ffe9c9 0.50px,transparent 1.00px),radial-gradient(circle at 133px 58px,#fff 0.50px,transparent 1.00px),radial-gradient(circle at 115px 111px,#fff 0.50px,transparent 1.00px),radial-gradient(circle at 27px 145px,#ffd4dc 0.60px,transparent 1.20px),radial-gradient(circle at 148px 35px,#fff 0.50px,transparent 1.00px),radial-gradient(circle at 151px 153px,#ffd4dc 0.50px,transparent 1.00px),radial-gradient(circle at 60px 15px,#dfe6ff 0.50px,transparent 1.00px),radial-gradient(circle at 78px 111px,#fff 0.60px,transparent 1.20px),radial-gradient(circle at 150px 82px,#dfe6ff 0.50px,transparent 1.00px),radial-gradient(circle at 30px 152px,#dfe6ff 0.60px,transparent 1.20px),radial-gradient(circle at 99px 28px,#dfe6ff 0.60px,transparent 1.20px);
+  background-size:170px 170px;animation:duzParilti 4.5s ease-in-out infinite alternate}
+html.duz body::after{background-size:263px 263px;background-position:70px 40px;animation-delay:-2.2s;opacity:.7}
+@keyframes duzParilti{from{opacity:.95}to{opacity:.35}}
+html.duz .duz-ipuclari{display:flex;gap:14px;justify-content:center;margin:2vh 0}
+.duz-polaroid{background:#fbf6ec;padding:10px 10px 12px;border-radius:2px;box-shadow:0 14px 40px rgba(0,0,0,.5);color:var(--murekkep);text-align:center}
+.duz-polaroid img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#2a2530}
+.duz-polaroid figcaption{font-family:var(--el);font-size:24px;line-height:1.15;margin-top:8px}
+.duz-polaroid small{display:block;font:italic 13px var(--serif);opacity:.55;margin-top:2px}
+.duz-polaroid.kucuk{width:min(34vw,140px);padding:6px 6px 8px;transform:rotate(-3deg)}
+.duz-polaroid.kucuk:nth-child(2){transform:rotate(3deg)}
+.duz-polaroid.kucuk figcaption{font-size:15px}
+.duz-anilar{justify-content:flex-start;overflow-y:auto;touch-action:pan-y;pointer-events:auto}
+.duz-anilar.gizli{pointer-events:none}
+.duz-liste{display:flex;flex-direction:column;align-items:center;gap:34px;padding:6vh 0 2vh;width:100%}
+.duz-liste .duz-polaroid{width:min(82vw,420px)}
+.duz-liste .duz-polaroid:nth-child(odd){transform:rotate(-1.5deg)}.duz-liste .duz-polaroid:nth-child(even){transform:rotate(1.5deg)}
+.duz-anilar .ince-btn{color:var(--altin);margin-bottom:12vh;flex:none}
+html.duz .duz-zarf{display:flex;position:relative;width:min(72vw,340px);aspect-ratio:1.54;--isi:0;
+  background:linear-gradient(160deg,#f4e3c9,#e6cba6);border-radius:4px;box-shadow:0 24px 60px rgba(0,0,0,.55);
+  transition:opacity 1.2s,transform 1.2s}
+html.duz .duz-zarf::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#f0dcbf,#e3caa6);
+  clip-path:polygon(0 0,100% 0,50% 58%);transform-origin:top;transition:transform 1s ease}
+html.duz .duz-muhur{position:absolute;left:50%;top:58%;width:21%;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  color:#f8c9cf;font-size:clamp(18px,6vw,28px);background:radial-gradient(circle at 35% 30%,#d4495c,#8e1f30 70%);
+  transform:translate(-50%,-50%) scale(calc(1 + var(--isi) * .12));
+  box-shadow:0 4px 10px rgba(0,0,0,.35),0 0 calc(var(--isi) * 40px) calc(var(--isi) * 12px) rgba(255,140,90,calc(var(--isi) * .8));transition:opacity .6s}
+html.duz .duz-zarf.acik::before{transform:rotateX(180deg)}
+html.duz .duz-zarf.acik .duz-muhur{opacity:0}
+html.duz #zarfKatman.aciliyor{opacity:1!important}
+html.duz #zarfKatman.aciliyor .duz-zarf{opacity:0;transform:scale(1.25);transition-delay:1s}
+.css-kalp{position:fixed;z-index:4;pointer-events:none;color:var(--c);font-size:var(--s);line-height:1;margin:-.5em 0 0 -.5em;opacity:0;
+  animation:cssKalp 1.4s ease-out forwards}
+@keyframes cssKalp{0%{opacity:0;transform:scale(.3)}15%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(1)}}
 /* zarf: basılı tutarken ipucu geri çekilir; kısa dokunuşta ipucu nabız gibi atar */
 #zarfYazi{transition:opacity .5s}
 #zarfKatman.tutuluyor #zarfYazi{opacity:.12;animation:none}
