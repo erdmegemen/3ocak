@@ -7,7 +7,7 @@ window.ICERIK = {
   hitap: "Sevgilim",
 
   // Açılış anı (Türkiye saatiyle). Bu andan önce sadece geri sayım görünür.
-  acilis: "2027-01-03T00:00:00+03:00",
+  acilis: "2027-01-03T20:00:00+03:00",
 
   // Şarkı: mp3 dosyasını muzik/ klasörüne "sarki.mp3" adıyla koy.
   sarki: "muzik/sarki.mp3",
@@ -16,7 +16,7 @@ window.ICERIK = {
   // Geri sayım ekranındaki yazılar
   bekleme: {
     baslik: "Henüz değil…",
-    alt: "Bu sayfa 3 Ocak'ta açılacak. Biraz daha sabret.",
+    alt: "3 Ocak akşamı saat 20.00'de açılacak. Biraz daha sabret.",
   },
 
   // 1 ve 2 Ocak'ta açılan küçük ipuçları (tarih = o gün açılır)

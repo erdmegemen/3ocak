@@ -34,7 +34,7 @@ h1.buyuk{font-size:clamp(56px,15vw,110px)}
 .polaroid small{display:block;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:14px;opacity:.6;margin-top:3px}
 
 /* zarf */
-.zarf{position:relative;width:min(78vw,340px);aspect-ratio:1.5;border:0;background:none;cursor:pointer;
+.zarf{position:relative;width:min(78vw,340px,75vh);aspect-ratio:1.5;border:0;background:none;cursor:pointer;
   animation:suzul 4s ease-in-out infinite}
 @keyframes suzul{50%{transform:translateY(-8px)}}
 .zarf>span{position:absolute;left:0;right:0}
@@ -60,7 +60,7 @@ h1.buyuk{font-size:clamp(56px,15vw,110px)}
 .giris p.gor{opacity:1;transform:none}
 
 /* deste */
-.deste{position:relative;width:min(80vw,330px);aspect-ratio:.82}
+.deste{position:relative;width:min(80vw,330px,62vh);aspect-ratio:.82}
 .deste .polaroid{position:absolute;inset:0;transition:transform .8s cubic-bezier(.3,.7,.2,1),opacity .8s;cursor:pointer;touch-action:pan-y}
 .deste .polaroid figcaption{font-size:28px}
 .deste .polaroid.gitti{opacity:0;pointer-events:none}

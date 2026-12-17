@@ -5,7 +5,7 @@
 
   // Test için: adresin sonuna ?tarih=2027-01-03 eklersen o günmüş gibi açılır.
   const p = new URLSearchParams(location.search).get("tarih");
-  const fark = p ? new Date(p + (p.length <= 10 ? "T12:00:00+03:00" : "")).getTime() - Date.now() : 0;
+  const fark = p ? new Date(p + (p.length <= 10 ? "T21:00:00+03:00" : "")).getTime() - Date.now() : 0;
   const simdi = () => Date.now() + fark;
   const acilis = new Date(C.acilis).getTime();
 
