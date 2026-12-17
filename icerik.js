@@ -4,7 +4,7 @@
 // ─────────────────────────────────────────────────────────────
 window.ICERIK = {
   // Ona nasıl hitap ediyorsun?
-  hitap: "Sevgilim",
+  hitap: "Niloşum",
 
   // Açılış anı (Türkiye saatiyle). Bu andan önce sadece geri sayım görünür.
   acilis: "2027-01-03T20:00:00+03:00",
@@ -15,7 +15,7 @@ window.ICERIK = {
 
   // Geri sayım ekranındaki yazılar
   bekleme: {
-    baslik: "Henüz değil…",
+    baslik: "Henüz değil, yavrum…",
     alt: "3 Ocak akşamı saat 20.00'de açılacak. Biraz daha sabret.",
   },
 
@@ -30,7 +30,7 @@ window.ICERIK = {
 
   // Zarf açıldıktan sonra tek tek beliren cümleler
   giris: [
-    "Bugün senin günün.",
+    "Bugün senin günün, canım aşkım.",
     "Ve ben bu yılı, seninle geçen günleri bir yere koymak istedim.",
     "Hazırsan başlayalım.",
   ],
@@ -54,5 +54,5 @@ window.ICERIK = {
   imza: "— Egemen",
 
   // En son ekran
-  final: "İyi ki doğdun ❤",
+  final: "İyi ki doğdun Niloşum ❤",
 };
