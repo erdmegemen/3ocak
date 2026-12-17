@@ -832,11 +832,13 @@ async function geriSayim() {
   await ipuclariGuncelle();
   window.OYUN && OYUN.gunleriCiz(simdi, $("gunler"));
   katman("bekle", true);
+  // gün düğmeleri çizildikten sonra yatay ekranda zarfı boşluğa göre yeniden yerleştir
+  if (camera.aspect > 1.15) requestAnimationFrame(() => { if (asama === "bekle") { zarfYerles(); ipucuYerles(); } });
   dokunmaDinleyici = ({ ray }) => {
     if (C.bekleyisteMuzik && !muzikBasladi) muzikBaslat();
     kalpSay();
     if (!GL) return;
-    const vur = ray.intersectObjects([...ipucuKartlari, zarf], true)[0];
+    const vur = ray.intersectObjects(zarf.visible ? [...ipucuKartlari, zarf] : ipucuKartlari, true)[0];
     const kart = vur && ipucuKartlari.find((k) => k === vur.object);
     if (kart) { kart.userData.odak = !kart.userData.odak; ipucuKartlari.forEach((k) => k !== kart && (k.userData.odak = false)); $("bekle").classList.toggle("odakta", kart.userData.odak); return; }
     // öne gelmiş bir ipucu varken boşluğa dokununca yerine döner
@@ -895,6 +897,18 @@ function zarfYerles() {
   const d = Math.max(9, b ? sigdir(W * 1.7, H * 3.4) : sigdir(W * 1.35, H * 2.6));
   const ay = b ? 0.3 * d * tanYari() : 0;
   rig.pos.set(0, ay, d); rig.look.set(0, ay, 0);
+  zarf.visible = true;
+  // Yatay ekranda geri sayım yazıları ekranın çoğunu kaplıyor: zarf, gün düğmeleriyle çalar arasındaki boşluğa küçülür
+  if (b && camera.aspect > 1.15) {
+    const g = $("gunler"), ust = g && g.getBoundingClientRect().bottom, alt = $("calar").getBoundingClientRect().top;
+    const yh = innerHeight, bos = (alt || yh) - (ust || 0) - 12;
+    if (!ust || bos < 70) { zarf.visible = false; return; }
+    const oran = Math.min(0.8 * bos / yh, 0.3);                    // zarfın ekran yüksekliğine oranı
+    const d2 = Math.max(d, H / (2 * tanYari() * oran));
+    const c = (ust + 6 + bos / 2) / yh;                             // zarf merkezinin ekrandaki yeri (üstten)
+    const ay2 = (c - 0.5) * 2 * d2 * tanYari();
+    rig.pos.set(0, ay2, d2); rig.look.set(0, ay2, 0);
+  }
 }
 function ipucuYerles() {
   const d = rig.pos.z, gor = 2 * d * tanYari(), gen = gor * camera.aspect;
