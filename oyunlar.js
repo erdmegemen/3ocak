@@ -29,6 +29,7 @@
   }
   function panelKapat() { panel.classList.add("gizli"); window.OYUN.kapaninca && window.OYUN.kapaninca(); }
   $("oyunKapat").onclick = panelKapat;
+  panel.addEventListener("click", (e) => { if (e.target === panel) panelKapat(); });
 
   // ── günler ──
   let simdiFn = () => Date.now();
