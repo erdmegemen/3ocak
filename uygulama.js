@@ -1011,20 +1011,88 @@ async function anilar() {
 }
 
 // ───────────── 5) mektup ─────────────
-async function mektup() {
+// Kendi hızında: her dokunuşta (ya da aşağı kaydırdıkça) bir paragraf belirir. Zamanlayıcı yok.
+// evden: true → ana ekrandan açıldı (hepsi hemen görünür, "devam" ana ekrana döner)
+let mektupIleri = null;
+async function mektup(evden = false) {
   asama = "mektup";
-  const son = anilarKart[anilarKart.length - 1].userData.ev;
-  kameraGit(new THREE.Vector3(0, 6, son.z - 4), new THREE.Vector3(0, 0, son.z - 60), 4);
-  await bekle(1600);
-  const m = $("mektupMetin");
+  if (C.mektupSarkisi && istenen) muzikBaslat(C.mektupSarkisi, 3000);
+  if (GL && anilarKart.length) {
+    const son = anilarKart[anilarKart.length - 1].userData.ev;
+    kameraGit(new THREE.Vector3(0, 6, son.z - 4), new THREE.Vector3(0, 0, son.z - 60), evden ? 2.5 : 4);
+  }
+  const m = $("mektupMetin"), mk = $("mektup"), ipucu = $("mektupIpucu"), b = $("devam"), dinle = $("dinleBtn");
+  m.innerHTML = ""; b.classList.remove("gor"); dinle.classList.remove("gor"); ipucu.classList.remove("gor");
   C.mektup.forEach((s) => { const p = document.createElement("p"); p.textContent = s; m.append(p); });
-  const imza = document.createElement("p"); imza.className = "imza"; imza.textContent = C.imza; m.append(imza);
+  if (C.imza) { const imza = document.createElement("p"); imza.className = "imza"; imza.textContent = C.imza; m.append(imza); }
+  const ps = [...m.children];
+  let i = 0, son = 0;
+  const bitti = () => {
+    ipucu.classList.remove("gor"); b.classList.add("gor");
+    if (C.sesliMektup) dinle.classList.add("gor");
+  };
+  const ac = (n) => {          // n. paragrafa kadar göster (imza son paragrafla birlikte gelir)
+    while (i <= n && i < ps.length) ps[i++].classList.add("gor");
+    if (i === ps.length - 1 && ps[i].classList.contains("imza")) ps[i++].classList.add("gor");
+    if (i >= ps.length) bitti();
+  };
+  mektupIleri = (kaydir = true) => {
+    if (i >= ps.length || asama !== "mektup") return;
+    const now = performance.now(); if (now - son < 300) return; son = now;
+    ac(i);
+    const p = ps[Math.min(i, ps.length) - 1];
+    if (kaydir && p) mk.scrollTo({ top: Math.max(0, p.offsetTop + p.offsetHeight - mk.clientHeight + 40), behavior: "smooth" });
+  };
+  b.textContent = evden ? Y("evGeri") : Y("mektupDevam");
+  b.onclick = () => { b.onclick = null; sesliDurdur(); katman("mektupKatman", false); evden ? ev() : final(); };
+  mk.scrollTop = 0;
+  if (!evden) await bekle(1600);
   katman("mektupKatman", true);
-  await bekle(1200);
-  for (const p of m.children) { p.classList.add("gor"); p.scrollIntoView({ behavior: "smooth", block: "nearest" }); await bekle(1900); }
-  const b = $("devam"); b.classList.add("gor");
-  b.onclick = () => { b.onclick = null; final(); };
+  if (evden) return ac(ps.length);
+  await bekle(1000);
+  ac(0);
+  ipucu.textContent = Y("mektupDokun");
+  setTimeout(() => i < ps.length && asama === "mektup" && ipucu.classList.add("gor"), 1800);
 }
+{
+  const mk = $("mektup"); let y0 = null;
+  mk.addEventListener("pointerdown", (e) => (y0 = e.clientY));
+  mk.addEventListener("pointerup", (e) => {
+    if (y0 == null || (e.target.closest && e.target.closest("button"))) return;
+    if (Math.abs(e.clientY - y0) < 12) mektupIleri && mektupIleri();
+    y0 = null;
+  });
+  // aşağı kaydırdıkça görünür alana giren paragraflar belirir
+  mk.addEventListener("scroll", () => {
+    if (!mektupIleri) return;
+    const alt = mk.scrollTop + mk.clientHeight * 0.88;
+    const gizli = mk.querySelector("#mektupMetin p:not(.gor)");
+    if (gizli && gizli.offsetTop < alt) mektupIleri(false);
+  }, { passive: true });
+  // kaydırılacak yer yoksa tekerlek de ilerletir (bilgisayarda)
+  mk.addEventListener("wheel", (e) => { if (e.deltaY > 0 && mk.scrollTop + mk.clientHeight >= mk.scrollHeight - 2) mektupIleri && mektupIleri(); }, { passive: true });
+  addEventListener("keydown", (e) => { if (asama === "mektup" && [" ", "Enter", "ArrowDown", "PageDown"].includes(e.key) && !(e.target.closest && e.target.closest("button"))) { mektupIleri && mektupIleri(); } });
+}
+// Sesli mektup: müzik %15'e iner, kayıt çalar, bitince müzik geri gelir.
+let sesli = null;
+function sesliDurdur() { if (sesli && !sesli.paused) sesli.pause(); }
+function sesliBitti() {
+  $("dinleBtn").classList.remove("caliyor"); $("dinleYazi").textContent = Y("sesliDinle");
+  if (kisik !== 1) { kisik = 1; if (istenen) sesTween(simdiki(), hedefSes(), 1500); }
+}
+$("dinleBtn").onclick = () => {
+  if (!C.sesliMektup) return;
+  if (!sesli) {
+    sesli = new Audio(C.sesliMektup); sesli.preload = "auto";
+    sesli.addEventListener("ended", sesliBitti); sesli.addEventListener("pause", sesliBitti);
+    sesli.addEventListener("error", () => { sesliBitti(); $("dinleBtn").classList.remove("gor"); });
+  }
+  if (!sesli.paused) return sesli.pause();
+  sesKur();
+  kisik = 0.15; if (istenen) sesTween(simdiki(), hedefSes(), 900);
+  $("dinleBtn").classList.add("caliyor"); $("dinleYazi").textContent = Y("sesliDur");
+  sesli.play().catch(sesliBitti);
+};
 
 // ───────────── 6) final: yıldızlar kalp olur ─────────────
 const kalpIsik = new THREE.Sprite(new THREE.SpriteMaterial({ map: yumusakNokta, color: 0xff6f8f, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
@@ -1209,6 +1277,7 @@ addEventListener("resize", () => {
   $("fotoIpucu").textContent = DOKUNMATIK ? Y("fotoIpucu") : Y("fotoIpucuMasaustu") || Y("fotoIpucu");
   document.querySelector(".mektup-tarih").textContent = Y("mektupTarih");
   $("devam").textContent = Y("mektupDevam");
+  $("dinleYazi").textContent = Y("sesliDinle");
   $("tekrar").textContent = Y("bastanIzle");
   $("kuponlar").textContent = Y("finalKuponlar");
   $("grafikUyari").onclick = () => location.reload();

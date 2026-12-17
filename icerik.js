@@ -136,6 +136,10 @@ window.ICERIK = {
     "Kısa da olabilir, uzun da. Önemli olan senin sesin olması.",
   ],
   imza: "— Egemen",
+  // Mektup açılınca bu şarkıya geçilsin mi? (sıra numarası; 0 = olduğu gibi devam)
+  mektupSarkisi: 0,
+  // Sesli mektup: kendi sesinle okuduğun kayıt (ör. "muzik/mektup.m4a"). Boşsa "dinle" düğmesi görünmez.
+  sesliMektup: "",
 
   // En son ekran
   final: "İyi ki doğdun aşkım ❤",
@@ -156,6 +160,9 @@ window.ICERIK = {
     grafikKayip: "Görüntü bir an takıldı. Yenilemek için dokun.",
     mektupTarih: "3 Ocak 2027",
     mektupDevam: "devam",
+    mektupDokun: "devam etmek için dokun",
+    sesliDinle: "dinle",
+    sesliDur: "durdur",
     bastanIzle: "baştan izle",
     finalKuponlar: "kuponların",
     yarismaDogruVarsayilan: "Doğru! ♥",

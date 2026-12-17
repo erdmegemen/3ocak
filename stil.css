@@ -78,15 +78,27 @@ body{color:var(--yazi);font-family:var(--serif);overflow:hidden;-webkit-tap-high
   background:radial-gradient(circle at 35% 30%,#d4495c,#8e1f30 70%);color:#f8c9cf;display:flex;align-items:center;justify-content:center;
   font-size:19px;box-shadow:0 4px 10px rgba(0,0,0,.35),inset 0 -3px 6px rgba(0,0,0,.3);transform:rotate(-12deg)}
 .mektup-tarih{font-style:italic;font-size:14px;opacity:.55;margin-bottom:22px}
-#mektupMetin p{font-family:var(--el);font-size:clamp(25px,6.6vw,30px);line-height:1.35;margin-bottom:10px;opacity:0;transform:translateY(6px);
+.mektup-metin p{font-family:var(--el);font-size:clamp(25px,6.6vw,30px);line-height:1.35;margin-bottom:10px;opacity:0;transform:translateY(6px);
   transition:opacity 1.5s,transform 1.5s}
-#mektupMetin p.gor{opacity:1;transform:none}
-#mektupMetin p:first-child{font-family:var(--sus);font-size:clamp(36px,9vw,44px);margin-bottom:14px}
-#mektupMetin p.imza{text-align:right;margin-top:30px;font-family:var(--sus);font-size:38px}
+.mektup-metin p.gor{opacity:1;transform:none}
+.mektup-metin p:first-child{font-family:var(--sus);font-size:clamp(36px,9vw,44px);margin-bottom:14px}
+.mektup-metin p.imza{text-align:right;margin-top:30px;font-family:var(--sus);font-size:38px}
 .ince-btn{display:block;margin:28px auto 0;font:italic 16px var(--serif);letter-spacing:.08em;background:none;cursor:pointer;
   color:inherit;border:1px solid currentColor;border-radius:999px;padding:9px 26px;opacity:.75;transition:opacity 1s}
-.mektup .ince-btn{opacity:0;color:#7a5b3a}
-.mektup .ince-btn.gor{opacity:.85}
+.mektup .ince-btn{opacity:0;color:#7a5b3a;pointer-events:none}
+.mektup .ince-btn.gor{opacity:.85;pointer-events:auto}
+.mektup-btnler{display:flex;align-items:center;justify-content:center;gap:22px;flex-wrap:wrap}
+.mektup-btnler .ince-btn{margin:28px 0 0}
+/* sesli mektup: mum mühür biçiminde "dinle" */
+.dinle-btn{display:none;flex-direction:column;align-items:center;gap:6px;margin-top:28px;background:none;border:0;cursor:pointer;color:#7a5b3a;
+  font:italic 14px var(--serif);letter-spacing:.08em;opacity:0;transition:opacity 1s}
+.dinle-btn.gor{display:flex;opacity:.9}
+.dinle-muhur{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#f8c9cf;font-size:20px;
+  background:radial-gradient(circle at 35% 30%,#d4495c,#8e1f30 70%);box-shadow:0 4px 10px rgba(0,0,0,.35),inset 0 -3px 6px rgba(0,0,0,.3);transform:rotate(8deg)}
+.dinle-btn.caliyor .dinle-muhur{animation:atis 1.1s ease-in-out infinite}
+.mektup-ipucu{margin-top:14px;opacity:0;animation:none;transition:opacity 1.2s;text-shadow:0 1px 10px rgba(0,0,0,.8)}
+.mektup-ipucu.gor{opacity:.6;animation:nefes 3.2s ease-in-out infinite}
+.mektup{cursor:pointer}
 #finalKatman .ince-btn{margin-top:46px;color:var(--altin);background:rgba(8,6,16,.35)}
 /* final yazısının arkasında hafif karartma: parlak kalbin üstünde okunur kalsın */
 #finalKatman::before{content:"";position:absolute;left:50%;top:50%;width:min(130vw,900px);height:min(70vh,520px);transform:translate(-50%,-50%);
