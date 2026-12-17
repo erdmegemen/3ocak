@@ -158,7 +158,7 @@ function kalpAt(merkez, adet, tur = "patla") {
     const u = m.userData;
     m.visible = true; m.position.copy(merkez);
     u.t = 0; u.omur = tur === "yagmur" ? rnd(5, 8) : rnd(1.2, 2.1);
-    u.s = tur === "yagmur" ? rnd(0.18, 0.4) : rnd(0.09, 0.2);
+    u.s = tur === "yagmur" ? rnd(0.18, 0.4) : rnd(0.07, 0.16);
     if (tur === "yagmur") u.v = new THREE.Vector3(rnd(-0.3, 0.3), rnd(-1.6, -0.8), rnd(-0.2, 0.2));
     else { const d = new THREE.Vector3(rnd(-1, 1), rnd(-0.6, 1.2), rnd(-1, 1)).normalize(); u.v = d.multiplyScalar(rnd(1.8, 4.2)); }
     u.g = tur === "yagmur" ? 0 : -2.2; u.w = new THREE.Vector3(rnd(-3, 3), rnd(-4, 4), rnd(-2, 2));
@@ -235,7 +235,7 @@ function zarfKur() {
   zarf.add(kapak);
 
   parilti = new THREE.Sprite(new THREE.SpriteMaterial({ map: yumusakNokta, color: 0xffb3c2, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
-  parilti.scale.set(11, 8, 1); parilti.position.z = -0.6; zarf.add(parilti);
+  parilti.scale.set(11, 8, 1); parilti.position.z = -0.6; parilti.raycast = () => {}; zarf.add(parilti);
   scene.add(zarf);
 }
 let zarfSallan = 0;
@@ -398,7 +398,7 @@ function ipucuYerles() {
   ipucuKartlari.forEach((m, i) => {
     const s = Math.min(0.62, (gen * 0.42) / PW);
     const n = ipucuKartlari.length;
-    m.userData.ev = new THREE.Vector3(n === 1 ? 0 : (i - (n - 1) / 2) * gen * 0.46, -gor * 0.27, 0.8);
+    m.userData.ev = new THREE.Vector3(n === 1 ? 0 : (i - (n - 1) / 2) * gen * 0.46, -gor * 0.245, 0.8);
     m.userData.evRot = (i % 2 ? 1 : -1) * 0.12;
     m.userData.s = s;
     m.position.copy(m.userData.ev); m.scale.setScalar(s);
