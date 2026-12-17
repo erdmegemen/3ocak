@@ -308,7 +308,7 @@ addEventListener("pointerdown", (e) => { bas = { x: e.clientX, y: e.clientY, t: 
 addEventListener("pointerup", (e) => {
   if (!bas) return;
   const dx = e.clientX - bas.x, dy = e.clientY - bas.y; bas = null;
-  if (e.target.closest && e.target.closest("button, .mektup, .panel, #calar")) return;
+  if (e.target.closest && e.target.closest("button, .mektup, .panel, #calar, #yukleniyor")) return;
   ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const kaydir = Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : 0;
@@ -763,7 +763,14 @@ addEventListener("resize", () => {
   try { await Promise.all(["60px Caveat", "150px 'Great Vibes'", "italic 24px 'Playfair Display'"].map((f) => document.fonts.load(f))); } catch (e) {}
   zarfKur();
   requestAnimationFrame(dongu);
-  const yk = $("yukleniyor"); yk.classList.add("gizli"); setTimeout(() => yk.remove(), 1500);
+  // Giriş kapısı: tarayıcılar sesi ancak bir dokunuştan sonra açtığı için ilk dokunuşla müzik başlar.
+  const yk = $("yukleniyor");
+  $("kapiYazi").textContent = Y("kapiYazi"); $("kapiAlt").textContent = Y("kapiAlt");
+  yk.classList.add("hazir");
+  await new Promise((r) => yk.addEventListener("pointerup", function f() { yk.removeEventListener("pointerup", f); r(); }));
+  jiroBaslat(); titre(20);
+  if (simdi() < acilis ? C.bekleyisteMuzik !== false : true) muzikBaslat();
+  yk.classList.add("gizli"); setTimeout(() => yk.remove(), 1500);
   // Önizleme için: ?tarih=2027-01-03&adim=anilar | mektup | final
   const adim = new URLSearchParams(location.search).get("adim");
   if (simdi() < acilis) return geriSayim();

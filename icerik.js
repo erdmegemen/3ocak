@@ -89,7 +89,7 @@ window.ICERIK = {
   },
 
   // Zarf ekranı
-  zarf:"Sana küçük bir şey hazırladım. Sesini aç ve dokun.",
+  zarf: "Zarfı açmak için dokun.",
 
   // Zarf açıldıktan sonra tek tek beliren cümleler
   giris: [
@@ -123,6 +123,8 @@ window.ICERIK = {
 
   // ── SİTEDEKİ DİĞER KÜÇÜK YAZILAR ── ({...} olanlara otomatik değer gelir)
   yazilar: {
+    kapiYazi: "Sana bir şey hazırladım",
+    kapiAlt: "sesini aç ve ekrana dokun",
     ustTarih: "3 · I · MMXXVII",
     zarfaErkenDokunma: "Daha değil 🙃",
     kilitliOyun: "{gun} günü açılacak 🤫",
