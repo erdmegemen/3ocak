@@ -19,7 +19,7 @@ arac/yedek-olustur.sh /baska/yer # istersen başka klasöre
 - Gerekenler: node; esbuild yoksa `/tmp/esb`'ye kendisi kurar (`ESBUILD_DIR` ile değişir), `zip`.
 - Deneme (başsız Chrome, file://):
   `NODE_PATH=/tmp/pp/node_modules node arac/yedek-dogrula.cjs "/mnt/project-files/yedek/3ocak-yedek/3 Ocak.html" /tmp/ss`
-- Önizleme yedekte de çalışır: dosya adresinin sonuna `?tarih=2027-01-03&adim=anilar`.
+- Önizleme yedekte de çalışır (nasıl yapıldığı `icerik.js`'in başında yazıyor).
 
 ## QR kod ve kart
 

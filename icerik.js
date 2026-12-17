@@ -2,6 +2,16 @@
 //  İÇERİK — sitedeki bütün yazılar, fotoğraflar ve şarkı burada.
 //  Sadece tırnak içindeki yazıları değiştirmen yeterli.
 // ─────────────────────────────────────────────────────────────
+/*  ÖNİZLEME (sadece senin için; README'de bilerek yazmıyor)
+    Adresin sonuna ekle:
+      ?tarih=2027-01-03                 o günün 21.00'i sayılır (ya da 2027-01-01, 2026-12-31…)
+      ?tarih=2026-12-31T23:59:50%2B03:00   saatiyle (gece yarısı geçişini denemek için)
+      ?tarih=2027-01-03&adim=anilar     bir sahneye atla: anilar | mektup | final | ev (ana ekran)
+      ?sifirla=1                        kayıtlı kupon, oyun, kalp sayısı ve "final görüldü" bilgisini siler
+    Önizlemede (?tarih varken) kayıtlar ayrı tutulur ("onizleme-" ön ekiyle), gerçek ziyareti etkilemez;
+    üstte kırmızı bir şeritte hâlâ örnek duran içerikler listelenir (sadece önizlemede görünür).
+    Final bir kez görüldükten sonraki ziyaretlerde site ana ekranla açılır; "baştan izle" her şeyi yeniden oynatır.
+*/
 window.ICERIK = {
   // Ona nasıl hitap ediyorsun?
   hitap: "Sevgilim",
