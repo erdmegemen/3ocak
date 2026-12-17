@@ -1045,6 +1045,12 @@ async function giris() {
 
 // ───────────── 4) anılar ─────────────
 const anilarKart = [];
+let anilarTus = null;   // bilgisayarda ok tuşlarıyla gezinme
+addEventListener("keydown", (e) => {
+  if (asama !== "anilar" || !anilarTus || (e.target.closest && e.target.closest("button, input"))) return;
+  if (["ArrowRight", " ", "Enter"].includes(e.key)) anilarTus(1);
+  else if (e.key === "ArrowLeft") anilarTus(-1);
+});
 let yenidenYerles = null;
 // Kartlar bir kez kurulur (zarf beklerken önceden: doruk anında bekleme olmasın)
 let kartlarSoz = null;
@@ -1088,6 +1094,7 @@ async function anilar(evden = false) {
     mesgul = false;
   };
   dokunmaDinleyici = ({ kaydir }) => git(kaydir > 0 ? sira - 1 : sira + 1);
+  anilarTus = (d) => git(sira + d);
   yenidenYerles = () => {
     const m = anilarKart[sira]; if (!m || mesgul) return;
     const p = m.userData.ev, d = sigdir(PW * 1.25, PH * 1.32);
@@ -1137,6 +1144,7 @@ async function mektup(evden = false) {
   const bitti = () => {
     ipucu.classList.remove("gor"); b.classList.add("gor");
     if (C.sesliMektup) dinle.classList.add("gor");
+    if (!evden) setTimeout(() => mk.scrollTo({ top: mk.scrollHeight, behavior: "smooth" }), 400);   // düğmeler görünsün
   };
   const ac = (n) => {          // n. paragrafa kadar göster (imza son paragrafla birlikte gelir)
     while (i <= n && i < ps.length) ps[i++].classList.add("gor");
