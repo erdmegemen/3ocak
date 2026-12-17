@@ -227,6 +227,11 @@ body{color:var(--yazi);font-family:var(--serif);overflow:hidden;-webkit-tap-high
 .ses-kutu input[type=range]{width:140px;accent-color:#f0d29a;touch-action:none}
 .ses-sessiz{background:none;border:1px solid rgba(240,210,154,.4);border-radius:999px;color:var(--yazi);font:italic 13px var(--serif);padding:5px 12px;cursor:pointer;white-space:nowrap}
 
+/* önizleme (?tarih=…) uyarısı: sadece hazırlayan görür */
+.onizleme-uyari{position:fixed;z-index:20;left:0;right:0;top:0;display:flex;align-items:flex-start;gap:6px;padding:calc(6px + env(safe-area-inset-top)) 40px 7px 12px;
+  background:#b3243a;color:#fff;font:12px/1.35 system-ui,sans-serif;box-shadow:0 2px 12px rgba(0,0,0,.4)}
+.onizleme-uyari b{flex:none;font-weight:600}
+.onizleme-uyari button{position:absolute;right:6px;top:calc(2px + env(safe-area-inset-top));width:30px;height:30px;border:0;background:none;color:#fff;font-size:20px;cursor:pointer}
 /* ana ekran */
 [hidden]{display:none!important}
 #evKatman{isolation:isolate}

@@ -599,7 +599,7 @@ addEventListener("pointerdown", (e) => { bas = { x: e.clientX, y: e.clientY, t: 
 addEventListener("pointerup", (e) => {
   if (!bas) return;
   const dx = e.clientX - bas.x, dy = e.clientY - bas.y; bas = null;
-  if (e.target.closest && e.target.closest("button, .mektup, .panel, #calar, #yukleniyor")) return;
+  if (e.target.closest && e.target.closest("button, .mektup, .panel, #calar, #yukleniyor, .onizleme-uyari, .duz-anilar")) return;
   ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const kaydir = Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : 0;
@@ -1470,8 +1470,36 @@ addEventListener("resize", () => {
   else if (asama === "anilar" && yenidenYerles) yenidenYerles();
 });
 
+// ───────────── önizleme uyarısı ─────────────
+// Sadece ?tarih=... ile açılınca: hâlâ örnek olarak duran içerikleri listeler. (Ona hiçbir zaman görünmez.)
+function onizlemeUyarisi() {
+  if (!tp) return;
+  const eksik = [];
+  const svg = (l) => (l || []).map((x) => (typeof x === "string" ? x : x && x.foto)).filter((x) => /\.svg$/i.test(x || ""));
+  const f = svg(C.fotograflar), ip = svg(C.ipuclari), hf = svg(C.oyunlar && C.oyunlar.hafiza && C.oyunlar.hafiza.fotolar);
+  if (f.length) eksik.push(`anı fotoğrafları hâlâ örnek (${f.length}/${(C.fotograflar || []).length} .svg)`);
+  if (ip.length) eksik.push(`ipucu fotoğrafları örnek (${ip.length})`);
+  if (hf.length) eksik.push(`hafıza oyunu fotoğrafları örnek (${hf.length})`);
+  if ((C.mektup || []).some((p) => /Buraya kendi cümlelerin/i.test(p))) eksik.push("mektup hâlâ örnek metin");
+  const notsuz = (C.sarkilar || []).filter((x) => !String(x.not || "").trim()).length;
+  if (notsuz) eksik.push(`${notsuz} şarkının notu boş`);
+  const y = C.oyunlar && C.oyunlar.yarisma;
+  if (y && (y.sorular || []).some((q) => /İlk buluşmamızda ne içmiştik/.test(q.soru))) eksik.push("yarışma soruları örnek");
+  const ornekKupon = ["Bir dilek hakkı", "Yatağa kahvaltı", "Film gecesi", "Sınırsız masaj"];
+  const kup = Object.values(C.oyunlar || {}).filter((o) => o && o.kupon && ornekKupon.includes(o.kupon.baslik)).length;
+  if (kup) eksik.push(`${kup} kupon örnek yazıda`);
+  if (!eksik.length) return;
+  const d = document.createElement("div"); d.className = "onizleme-uyari"; d.setAttribute("role", "status");
+  const b = document.createElement("b"); b.textContent = "Önizleme · eksikler: ";
+  const sp = document.createElement("span"); sp.textContent = eksik.join(" · ");
+  const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Kapat");
+  x.onclick = () => d.remove();
+  d.append(b, sp, x); document.body.append(d);
+}
+
 // ───────────── başla ─────────────
 (async () => {
+  onizlemeUyarisi();
   document.querySelector(".ust-tarih").textContent = Y("ustTarih");
   $("fotoIpucu").textContent = DOKUNMATIK ? Y("fotoIpucu") : Y("fotoIpucuMasaustu") || Y("fotoIpucu");
   document.querySelector(".mektup-tarih").textContent = Y("mektupTarih");
