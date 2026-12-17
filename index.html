@@ -2,71 +2,80 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#0f1424">
+<meta name="theme-color" content="#070914">
 <title>3 Ocak</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✉️</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💌</text></svg>">
 <link rel="stylesheet" href="fontlar.css">
 <link rel="stylesheet" href="stil.css">
 </head>
 <body>
-<canvas id="yildizlar" aria-hidden="true"></canvas>
+<canvas id="sahne" aria-hidden="true"></canvas>
+<div class="vinyet" aria-hidden="true"></div>
 
-<!-- 1) Geri sayım -->
-<section id="bekle" class="ekran gizli">
-  <h1 class="el" id="bekleBaslik"></h1>
-  <p class="alt" id="bekleAlt"></p>
-  <div class="sayac" id="sayac">
-    <div><b id="gun">0</b><span>gün</span></div>
-    <div><b id="saat">0</b><span>saat</span></div>
-    <div><b id="dk">0</b><span>dakika</span></div>
-    <div><b id="sn">0</b><span>saniye</span></div>
+<div id="yukleniyor" class="katman yukleniyor"><span class="kalp-yukle">♥</span></div>
+
+<!-- geri sayım -->
+<section id="bekle" class="katman gizli">
+  <div class="ust">
+    <p class="ust-tarih">3 · I · MMXXVII</p>
+    <h1 class="baslik" id="bekleBaslik"></h1>
+    <p class="altyazi" id="bekleAlt"></p>
+    <div class="sayac">
+      <div><b id="gun">0</b><span>gün</span></div>
+      <i>·</i>
+      <div><b id="saat">00</b><span>saat</span></div>
+      <i>·</i>
+      <div><b id="dk">00</b><span>dakika</span></div>
+      <i>·</i>
+      <div><b id="sn">00</b><span>saniye</span></div>
+    </div>
   </div>
   <p class="dokun" id="dokunYazi"></p>
-  <div class="ipuclari" id="ipuclari"></div>
 </section>
 
-<!-- 2) Zarf -->
-<section id="zarfEkran" class="ekran gizli">
-  <button class="zarf" id="zarf" aria-label="Zarfı aç">
-    <span class="zarf-arka"></span>
-    <span class="zarf-kagit"><span class="el" id="zarfHitap"></span></span>
-    <span class="zarf-on"></span>
-    <span class="zarf-kapak"></span>
-    <span class="muhur">♥</span>
-  </button>
-  <p class="alt" id="zarfYazi"></p>
+<!-- zarf yazısı -->
+<section id="zarfKatman" class="katman gizli">
+  <p class="dokun alta" id="zarfYazi"></p>
 </section>
 
-<!-- 3) Giriş cümleleri -->
-<section id="girisEkran" class="ekran gizli">
+<!-- giriş cümleleri -->
+<section id="girisKatman" class="katman gizli">
   <div id="girisSatirlar" class="giris"></div>
 </section>
 
-<!-- 4) Fotoğraflar -->
-<section id="fotoEkran" class="ekran gizli">
-  <div class="deste" id="deste"></div>
-  <p class="alt ipucu" id="fotoIpucu">dokun ya da kaydır</p>
+<!-- anılar -->
+<section id="fotoKatman" class="katman gizli gecirgen">
+  <div class="foto-alt">
+    <span id="fotoSira" class="foto-sira"></span>
+    <p class="dokun" id="fotoIpucu">dokun · kaydır · telefonu eğ</p>
+  </div>
 </section>
 
-<!-- 5) Mektup -->
-<section id="mektupEkran" class="ekran gizli">
-  <article class="kagit" id="mektup"></article>
+<!-- mektup -->
+<section id="mektupKatman" class="katman gizli">
+  <article class="mektup" id="mektup">
+    <div class="muhur-mum">♥</div>
+    <p class="mektup-tarih">3 Ocak 2027</p>
+    <div id="mektupMetin"></div>
+    <button class="ince-btn" id="devam">devam</button>
+  </article>
 </section>
 
-<!-- 6) Final -->
-<section id="finalEkran" class="ekran gizli">
-  <h1 class="el buyuk" id="finalYazi"></h1>
-  <button class="tekrar" id="tekrar">baştan izle</button>
+<!-- final -->
+<section id="finalKatman" class="katman gizli gecirgen">
+  <h1 class="baslik buyuk" id="finalYazi"></h1>
+  <p class="altyazi" id="finalAlt"></p>
+  <button class="ince-btn" id="tekrar">baştan izle</button>
 </section>
 
 <div id="kalpSayac" class="kalp-sayac gizli">♥ <span id="kalpSayi">0</span></div>
 <div id="not" class="not"></div>
-<button id="muzikBtn" class="muzik gizli" aria-label="Müziği aç/kapat">♪</button>
+<button id="muzikBtn" class="muzik gizli" aria-label="Müziği aç/kapat"><span></span><span></span><span></span></button>
 <audio id="muzik" loop preload="auto"></audio>
 
 <script src="icerik.js"></script>
-<script src="uygulama.js"></script>
+<script type="module" src="uygulama.js"></script>
 </body>
 </html>
