@@ -9,22 +9,26 @@ window.ICERIK = {
   // Açılış anı (Türkiye saatiyle). Bu andan önce sadece geri sayım görünür.
   acilis: "2027-01-03T20:00:00+03:00",
 
-  // ŞARKILAR: mp3 dosyalarını muzik/ klasörüne bu adlarla koy. Sırayla çalar, bitince sonrakine geçer.
+  // ŞARKILAR: Sırayla çalar, bitince sonrakine geçer.
+  // Mümkün olan her şarkı için YouTube'un "Topic" kanalındaki albüm kaydı seçildi (Spotify'daki kaydın aynısı).
+  // "youtube": YouTube videosunun kimliği (youtube.com/watch?v=BURASI). Birden fazla yazılırsa,
+  //            ilki açılmazsa ikincisi denenir. YouTube varsa şarkı oradan çalar.
+  // "dosya":   YouTube yoksa (ya da internetsiz yedekte) kullanılacak mp3. Yoksa atlanır.
   // "not": listede şarkının altında görünen kısa cümlen (neden bu şarkı?). Boş bırakılabilir.
   // Dosyası olmayan şarkı otomatik atlanır. Sağ alttaki çalardan şarkı değiştirilebilir.
   sarkilar: [
-    { dosya: "muzik/01.mp3", ad: "(Everything I Do) I Do It for You", sanatci: "Bryan Adams", not: "" },
-    { dosya: "muzik/02.mp3", ad: "Heaven", sanatci: "Bryan Adams", not: "" },
-    { dosya: "muzik/03.mp3", ad: "Wicked Game", sanatci: "Chris Isaak", not: "" },
-    { dosya: "muzik/04.mp3", ad: "Heaven in Your Eyes", sanatci: "Loverboy", not: "" },
-    { dosya: "muzik/05.mp3", ad: "Carry Me", sanatci: "Chris de Burgh", not: "" },
-    { dosya: "muzik/06.mp3", ad: "Careless Whisper", sanatci: "George Michael", not: "" },
-    { dosya: "muzik/07.mp3", ad: "Jesus to a Child", sanatci: "George Michael", not: "" },
-    { dosya: "muzik/08.mp3", ad: "Kissing a Fool", sanatci: "George Michael", not: "" },
-    { dosya: "muzik/09.mp3", ad: "Cowboys and Angels", sanatci: "George Michael", not: "" },
-    { dosya: "muzik/10.mp3", ad: "K.", sanatci: "Cigarettes After Sex", not: "" },
-    { dosya: "muzik/11.mp3", ad: "Apocalypse", sanatci: "Cigarettes After Sex", not: "" },
-    { dosya: "muzik/12.mp3", ad: "About You", sanatci: "The 1975", not: "" },
+    { youtube: ["l2aox68JdOs", "Tgr52GdMkg4", "Y0pdQU87dc8"], dosya: "muzik/01.mp3", ad: "(Everything I Do) I Do It for You", sanatci: "Bryan Adams", not: "" },
+    { youtube: ["3eT464L1YRA"], dosya: "muzik/02.mp3", ad: "Heaven", sanatci: "Bryan Adams", not: "" },
+    { youtube: ["20UpB7XwQv4", "rslMMY64BVg", "jd-qI62gNJM"], dosya: "muzik/03.mp3", ad: "Wicked Game", sanatci: "Chris Isaak", not: "" },
+    { youtube: ["D0yHRqA0py8", "yiEJFbiS9aU"], dosya: "muzik/04.mp3", ad: "Heaven in Your Eyes", sanatci: "Loverboy", not: "" },
+    { youtube: ["9t5JIjrnkGw"], dosya: "muzik/05.mp3", ad: "Carry Me", sanatci: "Chris de Burgh", not: "" },
+    { youtube: ["Cc8BGqfcXCI", "gTwn_LoH7ig", "izGwDsrQ1eQ"], dosya: "muzik/06.mp3", ad: "Careless Whisper", sanatci: "George Michael", not: "" },
+    { youtube: ["FoGhN9r1L9o", "SXDofh8KecE", "zNBj4EV_hAo"], dosya: "muzik/07.mp3", ad: "Jesus to a Child", sanatci: "George Michael", not: "" },
+    { youtube: ["2oMBNwv4OW4", "aYTA2lQIpnA"], dosya: "muzik/08.mp3", ad: "Kissing a Fool", sanatci: "George Michael", not: "" },
+    { youtube: ["Jvt_yJwOiS4", "Td9KGMP8glE"], dosya: "muzik/09.mp3", ad: "Cowboys and Angels", sanatci: "George Michael", not: "" },
+    { youtube: ["26Uo_l5Iipo", "7cALsFk-IfQ"], dosya: "muzik/10.mp3", ad: "K.", sanatci: "Cigarettes After Sex", not: "" },
+    { youtube: ["DdI598gKkKw", "LlxOzikJ0a4"], dosya: "muzik/11.mp3", ad: "Apocalypse", sanatci: "Cigarettes After Sex", not: "" },
+    { youtube: ["4PgOJwUCdIc", "tGv7CUutzqU"], dosya: "muzik/12.mp3", ad: "About You", sanatci: "The 1975", not: "" },
   ],
   // Zarf açılınca hangi şarkıyla başlasın? (listedeki sıra, 1'den başlar)
   acilisSarkisi: 1,

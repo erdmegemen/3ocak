@@ -357,25 +357,72 @@ function kalpSay() {
 }
 $("kalpSayi").textContent = toplam;
 
-// ───────────── müzik (çalma listesi) ─────────────
+// ───────────── müzik (çalma listesi: YouTube ya da mp3) ─────────────
 const ses = $("muzik"), calar = $("calar"), mBtn = $("muzikBtn");
-const liste = (C.sarkilar || (C.sarki ? [{ dosya: C.sarki, ad: C.sarkiAdi || "", sanatci: "" }] : [])).filter((s) => s.dosya);
-let sIdx = 0, hataSayisi = 0, muzikBasladi = false, istenen = false;
-function sarkiYukle(i) {
-  sIdx = ((i % liste.length) + liste.length) % liste.length;
+const liste = (C.sarkilar || []).filter((s) => (s.youtube && s.youtube.length) || s.dosya);
+const ytVar = liste.some((s) => s.youtube && s.youtube.length);
+if (ytVar) calar.classList.add("yt");
+let sIdx = 0, altIdx = 0, hataSayisi = 0, muzikBasladi = false, istenen = false;
+let yt = null, ytHazir = false, motor = null, ses100 = 100;
+const ytSarki = (s) => s.youtube && s.youtube.length;
+function adYaz() { const s = liste[sIdx]; $("sarkiAd").textContent = s.sanatci ? `${s.ad} · ${s.sanatci}` : s.ad; }
+function sesAyarla(v) { ses100 = v; ses.volume = v / 100; if (yt && ytHazir) yt.setVolume(v); }
+function sarkiYukle(i, calsin) {
+  sIdx = ((i % liste.length) + liste.length) % liste.length; altIdx = 0; adYaz();
   const s = liste[sIdx];
-  ses.src = s.dosya;
-  $("sarkiAd").textContent = s.sanatci ? `${s.ad} · ${s.sanatci}` : s.ad;
+  if (ytSarki(s) && ytHazir) {
+    motor = "yt"; ses.pause();
+    calsin ? yt.loadVideoById(s.youtube[0]) : yt.cueVideoById(s.youtube[0]);
+  } else if (s.dosya) {
+    motor = "ses"; if (yt && ytHazir) yt.stopVideo();
+    ses.src = s.dosya; if (calsin) ses.play().catch(() => {});
+  } else if (calsin) sonraki();
 }
-function cal() { istenen = true; return ses.play().then(() => { hataSayisi = 0; calar.classList.remove("gizli"); }); }
-if (liste.length) sarkiYukle(0);
-ses.addEventListener("ended", () => { sarkiYukle(sIdx + 1); cal().catch(() => {}); });
-ses.addEventListener("error", () => {
-  if (!liste.length || ++hataSayisi >= liste.length) { calar.classList.add("gizli"); return; }
-  sarkiYukle(sIdx + 1); if (istenen) cal().catch(() => {});
-});
-mBtn.onclick = () => (ses.paused ? cal().catch(() => {}) : (istenen = false, ses.pause()));
-$("sonraki").onclick = () => { sarkiYukle(sIdx + 1); cal().catch(() => {}); };
+function sonraki() { if (++hataSayisi > liste.length * 2) return; sarkiYukle(sIdx + 1, true); }
+function cal() {
+  istenen = true;
+  const s = liste[sIdx];
+  if (motor === "yt" || (ytSarki(s) && ytHazir)) { if (motor !== "yt") sarkiYukle(sIdx, true); else yt.playVideo(); }
+  else if (s.dosya) { motor = "ses"; ses.src || (ses.src = s.dosya); ses.play().catch(() => {}); }
+}
+function durdur() { istenen = false; motor === "yt" ? yt.pauseVideo() : ses.pause(); }
+function caliyorMu() { return motor === "yt" ? yt && yt.getPlayerState && yt.getPlayerState() === 1 : !ses.paused; }
+function calarDurum(acik) { mBtn.classList.toggle("kapali", !acik); if (acik) { hataSayisi = 0; calar.classList.remove("gizli"); } }
+
+// mp3
+ses.addEventListener("ended", () => sonraki());
+ses.addEventListener("error", () => { if (motor === "ses" && istenen) sonraki(); });
+ses.onplaying = () => calarDurum(true);
+ses.onpause = () => calarDurum(false);
+
+// YouTube
+if (ytVar) {
+  window.onYouTubeIframeAPIReady = () => {
+    yt = new YT.Player("ytOynatici", {
+      width: 96, height: 54,
+      playerVars: { playsinline: 1, controls: 0, disablekb: 1, rel: 0, fs: 0, iv_load_policy: 3 },
+      events: {
+        onReady: () => { ytHazir = true; yt.setVolume(ses100); if (liste.length) sarkiYukle(sIdx, istenen); },
+        onStateChange: (e) => {
+          if (e.data === 1) calarDurum(true);
+          else if (e.data === 2) calarDurum(false);
+          else if (e.data === 0) sonraki();
+        },
+        onError: () => {
+          const s = liste[sIdx];
+          if (s.youtube[++altIdx]) yt.loadVideoById(s.youtube[altIdx]);
+          else if (s.dosya) { motor = "ses"; ses.src = s.dosya; ses.play().catch(() => sonraki()); }
+          else sonraki();
+        },
+      },
+    });
+  };
+  const sc = document.createElement("script"); sc.src = "https://www.youtube.com/iframe_api"; document.head.append(sc);
+}
+if (liste.length) { adYaz(); if (!ytSarki(liste[0])) sarkiYukle(0, false); }
+
+mBtn.onclick = () => (caliyorMu() ? durdur() : cal());
+$("sonraki").onclick = () => { hataSayisi = 0; sarkiYukle(sIdx + 1, true); istenen = true; };
 $("sarkiAd").onclick = () => {
   if (!window.OYUN || !OYUN.panelAc) return;
   const p = OYUN.panelAc(Y("sarkiListesiBaslik"));
@@ -384,20 +431,20 @@ $("sarkiAd").onclick = () => {
     const b = document.createElement("button"); b.className = "sarki-satir" + (i === sIdx ? " simdi" : "");
     b.innerHTML = `<span class="no">${i === sIdx ? "♪" : i + 1}</span><span><b></b><small></small><em></em></span>`;
     b.querySelector("b").textContent = s.ad; b.querySelector("small").textContent = s.sanatci || ""; b.querySelector("em").textContent = s.not || "";
-    b.onclick = () => { sarkiYukle(i); cal().catch(() => {}); ul.querySelectorAll(".sarki-satir").forEach((x, j) => { x.classList.toggle("simdi", j === i); x.querySelector(".no").textContent = j === i ? "♪" : j + 1; }); };
+    b.onclick = () => { hataSayisi = 0; istenen = true; sarkiYukle(i, true); ul.querySelectorAll(".sarki-satir").forEach((x, j) => { x.classList.toggle("simdi", j === i); x.querySelector(".no").textContent = j === i ? "♪" : j + 1; }); };
     ul.append(b);
   });
   p.append(ul);
 };
-ses.onplay = () => mBtn.classList.remove("kapali");
-ses.onpause = () => mBtn.classList.add("kapali");
 function muzikBaslat(sira) {
   if (!liste.length) return;
-  if (sira != null && sira - 1 !== sIdx) sarkiYukle(sira - 1);
-  else if (muzikBasladi && !ses.paused) return;
+  const yeni = sira != null && sira - 1 !== sIdx;
+  if (!yeni && muzikBasladi && caliyorMu()) return;
   muzikBasladi = true;
-  ses.volume = 0;
-  cal().then(() => tween(5, (k) => (ses.volume = k), (k) => k, "ses")).catch(() => {});
+  sesAyarla(0);
+  if (yeni) { istenen = true; sarkiYukle(sira - 1, true); } else cal();
+  calar.classList.remove("gizli");
+  tween(5, (k) => sesAyarla(Math.round(k * 100)), (k) => k, "ses");
 }
 
 // ───────────── 1) geri sayım ─────────────

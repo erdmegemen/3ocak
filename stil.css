@@ -183,3 +183,7 @@ body{color:var(--yazi);font-family:var(--serif);overflow:hidden;-webkit-tap-high
 #bekle > .dokun{margin-bottom:58px}
 .sarki-satir em{display:block;font-family:var(--el);font-style:normal;font-size:19px;color:var(--gul);line-height:1.15;margin-top:3px}
 .sarki-satir em:empty{display:none}
+.yt-kutu{display:none;flex:none;width:96px;height:54px;border-radius:10px 4px 4px 10px;overflow:hidden;background:#000;margin-right:2px}
+.calar.yt .yt-kutu{display:block}
+.calar.yt{border-radius:14px 999px 999px 14px;max-width:min(78vw,340px)}
+.yt-kutu iframe{display:block;width:96px;height:54px;border:0}
