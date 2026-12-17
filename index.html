@@ -31,6 +31,7 @@
       <i>·</i>
       <div><b id="sn">00</b><span>saniye</span></div>
     </div>
+    <div class="gunler" id="gunler"></div>
   </div>
   <p class="dokun" id="dokunYazi"></p>
 </section>
@@ -67,7 +68,18 @@
 <section id="finalKatman" class="katman gizli gecirgen">
   <h1 class="baslik buyuk" id="finalYazi"></h1>
   <p class="altyazi" id="finalAlt"></p>
-  <button class="ince-btn" id="tekrar">baştan izle</button>
+  <div class="final-btnler">
+    <button class="ince-btn gizli" id="kuponlar">kuponların</button>
+    <button class="ince-btn" id="tekrar">baştan izle</button>
+  </div>
+</section>
+
+<!-- oyun paneli -->
+<section id="oyunPanel" class="panel gizli">
+  <div class="panel-ic">
+    <button class="kapat" id="oyunKapat" aria-label="Kapat">×</button>
+    <div id="oyunIcerik"></div>
+  </div>
 </section>
 
 <div id="kalpSayac" class="kalp-sayac gizli">♥ <span id="kalpSayi">0</span></div>
@@ -76,6 +88,7 @@
 <audio id="muzik" loop preload="auto"></audio>
 
 <script src="icerik.js"></script>
+<script src="oyunlar.js"></script>
 <script type="module" src="uygulama.js"></script>
 </body>
 </html>

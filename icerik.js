@@ -36,8 +36,39 @@ window.ICERIK = {
     { tarih: "2027-01-02T00:00:00+03:00", foto: "foto/2.svg", yazi: "Yarın. Söz." },
   ],
 
+  // ── GÜNLÜK OYUNLAR ── her biri kendi tarihinde açılır, kazanınca bir kupon verir.
+  oyunlar: {
+    // 1 Ocak: bilgi yarışması. "dogru" = doğru seçeneğin sırası (0'dan başlar).
+    yarisma: {
+      tarih: "2027-01-01T00:00:00+03:00",
+      baslik: "Bizi ne kadar tanıyorsun?",
+      sorular: [
+        { soru: "İlk buluşmamızda ne içmiştik?", secenekler: ["Kahve", "Çay", "Limonata", "Sıcak çikolata"], dogru: 0, not: "Ve sen kahveni bitiremeden konuşmaya dalmıştın." },
+        { soru: "Sana ilk ne zaman 'seni seviyorum' dedim?", secenekler: ["Bir sabah", "Gece telefonda", "Yemekte", "Yürürken"], dogru: 1, not: "Sesim titriyordu, fark etmişsindir." },
+        { soru: "Benim en sevdiğim halin hangisi?", secenekler: ["Gülerken", "Uykuluyken", "Kızgınken 😄", "Hepsi"], dogru: 3, not: "Kandırmaca soruydu. Hepsi." },
+        { soru: "Birlikte en çok yapmak istediğim şey?", secenekler: ["Seyahat", "Film gecesi", "Yemek yapmak", "Seninle her şey"], dogru: 3, not: "Cevap hep bu olacak." },
+      ],
+      yanlis: ["Hmm, emin misin? 🤨", "Yaklaştın ama değil 😄", "Bunu unuttuğunu not ettim 📝", "Bir daha dene aşkım"],
+      kupon: { ikon: "☕", baslik: "Yatağa kahvaltı", alt: "Bir sabah, sen uyanmadan." },
+    },
+    // 2 Ocak: anı eşleştirme (6 fotoğraf = 12 kart)
+    hafiza: {
+      tarih: "2027-01-02T00:00:00+03:00",
+      baslik: "Anılarımızı eşleştir",
+      fotolar: ["foto/1.svg", "foto/2.svg", "foto/3.svg", "foto/4.svg", "foto/5.svg", "foto/6.svg"],
+      kupon: { ikon: "🎬", baslik: "Film gecesi", alt: "Film seçimi senden, battaniye ve patlamış mısır benden." },
+    },
+    // 3 Ocak: yıldızları birleştir (gün boyu, akşam 20.00'ye kadar)
+    yildiz: {
+      tarih: "2027-01-03T00:00:00+03:00",
+      baslik: "Yıldızları birleştir",
+      mesaj: "Gökyüzündeki her yıldızı tek tek birleştirsem, yine seni çizerdim.",
+      kupon: { ikon: "💆", baslik: "Sınırsız masaj", alt: "Ne zaman istersen. İtiraz yok." },
+    },
+  },
+
   // Zarf ekranı
-  zarf: "Sana küçük bir şey hazırladım. Sesini aç ve dokun.",
+  zarf:"Sana küçük bir şey hazırladım. Sesini aç ve dokun.",
 
   // Zarf açıldıktan sonra tek tek beliren cümleler
   giris: [
@@ -66,4 +97,32 @@ window.ICERIK = {
 
   // En son ekran
   final: "İyi ki doğdun aşkım ❤",
+  // Finalde, beklerken kaç kalp gönderdiğini söyleyen cümle ({sayi} yerine sayı gelir)
+  finalKalp: "Beklerken bana {sayi} kalp gönderdin. Hepsini aldım.",
+
+  // ── SİTEDEKİ DİĞER KÜÇÜK YAZILAR ── ({...} olanlara otomatik değer gelir)
+  yazilar: {
+    ustTarih: "3 · I · MMXXVII",
+    zarfaErkenDokunma: "Daha değil 🙃",
+    kilitliOyun: "{gun} günü açılacak 🤫",
+    gunEtiketleri: { yarisma: "1 Ocak", hafiza: "2 Ocak", yildiz: "3 Ocak" },
+    kuponlarButonu: "kuponlar",
+    fotoIpucu: "dokun · kaydır · telefonu eğ",
+    mektupTarih: "3 Ocak 2027",
+    mektupDevam: "devam",
+    bastanIzle: "baştan izle",
+    finalKuponlar: "kuponların",
+    yarismaDogruVarsayilan: "Doğru! ♥",
+    hafizaBaslangic: "Aynı anıyı bul",
+    hafizaHamle: "{hamle} hamle",
+    hafizaBitti: "{hamle} hamlede bitirdin! Hafızana hayranım.",
+    yildizBaslangic: "Parlayan yıldızdan başla, sırayla dokun",
+    kuponKazandin: "Bir kupon kazandın!",
+    kuponKaydedildi: "Kuponların kaydedildi. İstediğin zaman kullanabilirsin.",
+    kuponTamam: "tamam",
+    kuponlarBaslik: "Aşk kuponların",
+    kuponYok: "Henüz kupon yok. Günlük oyunları oyna!",
+    kuponKullan: "Kullanmak için ekran görüntüsünü bana göster 😌",
+    kuponDamga: "KUPON",
+  },
 };

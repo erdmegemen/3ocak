@@ -1,6 +1,7 @@
 import * as THREE from "./lib/three.module.min.js";
 
 const C = window.ICERIK;
+const Y = (k, d = {}) => String((C.yazilar || {})[k] ?? "").replace(/\{(\w+)\}/g, (_, a) => d[a] ?? "");
 const $ = (id) => document.getElementById(id);
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -17,8 +18,17 @@ const acilis = new Date(C.acilis).getTime();
 // ───────────── sahne ─────────────
 const canvas = $("sahne");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-renderer.setSize(innerWidth, innerHeight, false);
+// Kalite: piksel sayısını sınırla (4K ekranlarda ve telefonlarda gereksiz yük olmasın)
+const MAX_PIKSEL = 2.2e6;
+let pikselDegisti = () => {};
+let kalite = Math.min(devicePixelRatio || 1, 1.75);
+function pikselAyarla() {
+  const pr = Math.min(kalite, Math.sqrt(MAX_PIKSEL / (innerWidth * innerHeight)));
+  renderer.setPixelRatio(Math.max(0.6, pr));
+  renderer.setSize(innerWidth, innerHeight, false);
+  pikselDegisti();
+}
+pikselAyarla();
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x070914);
 scene.fog = new THREE.FogExp2(0x070914, 0.0085);
@@ -29,6 +39,7 @@ const isik = new THREE.DirectionalLight(0xffe6ee, 2.4);
 isik.position.set(2, 3, 4);
 camera.add(isik);
 
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 const rig = { pos: new THREE.Vector3(0, 0, 10), look: new THREE.Vector3(0, 0, 0), fov: 60 };
 const egim = { x: 0, y: 0, hx: 0, hy: 0 };
 
@@ -99,7 +110,7 @@ const yMat = new THREE.ShaderMaterial({
       vP = .45 + .55*abs(sin(uZaman*(.6+aRnd.y*1.8) + aRnd.x*60.));
       vR = mix(color, vec3(1.,.5,.62), m*.75);
       float s = (.5 + aRnd.y*aRnd.y*2.4) * (1. + m*.5);
-      gl_PointSize = clamp(s*uPix*90./-mv.z, 1., 28.*uPix);
+      gl_PointSize = clamp(s*uPix*90./-mv.z, 1., 14.*uPix);
     }`,
   fragmentShader: `
     varying float vP; varying vec3 vR;
@@ -109,15 +120,16 @@ const yMat = new THREE.ShaderMaterial({
       gl_FragColor = vec4(vR, a*vP);
     }`,
 });
+pikselDegisti = () => (yMat.uniforms.uPix.value = renderer.getPixelRatio());
 const yildizlar = new THREE.Points(yGeo, yMat);
 yildizlar.frustumCulled = false;
 scene.add(yildizlar);
 
 // bulutsular
-[[0x6d3fa8, -40, 20, -60, 150], [0xc9516a, 60, -30, -120, 170], [0x2f4fa8, -70, -20, -190, 200],
- [0xb04a8c, 40, 35, -250, 190], [0x7d5bd6, 0, -40, -10, 130], [0xe08a6b, -30, 10, -300, 160]].forEach(([c, x, y, z, s]) => {
+const bulutlar = [];
+[[0x6d3fa8, -40, 20, -60, 120], [0xc9516a, 60, -30, -140, 140], [0x2f4fa8, -70, -20, -220, 160], [0xb04a8c, 40, 35, -290, 150]].forEach(([c, x, y, z, s]) => {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: yumusakNokta, color: c, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-  sp.position.set(x, y, z); sp.scale.set(s, s * 0.7, 1); scene.add(sp);
+  sp.position.set(x, y, z); sp.scale.set(s, s * 0.7, 1); scene.add(sp); bulutlar.push(sp);
 });
 
 // kayan yıldızlar
@@ -166,6 +178,11 @@ function kalpAt(merkez, adet, tur = "patla") {
     m.scale.setScalar(0.01);
   }
 }
+window.kalpEkran = (x, y, n) => {
+  ndc.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  kalpAt(ray.ray.at(4.5, new THREE.Vector3()), n);
+};
 function kalpleriGuncelle(dt) {
   for (const m of havuz) {
     if (!m.visible) continue;
@@ -284,7 +301,6 @@ const tanYari = () => Math.tan(THREE.MathUtils.degToRad(rig.fov / 2));
 const sigdir = (gen, yuk) => Math.max(gen / 2 / (tanYari() * camera.aspect), yuk / 2 / tanYari());
 
 // ───────────── dokunma / jiroskop ─────────────
-const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 let asama = "yukle";
 let dokunmaDinleyici = null;
 let bas = null;
@@ -292,7 +308,7 @@ addEventListener("pointerdown", (e) => { bas = { x: e.clientX, y: e.clientY, t: 
 addEventListener("pointerup", (e) => {
   if (!bas) return;
   const dx = e.clientX - bas.x, dy = e.clientY - bas.y; bas = null;
-  if (e.target.closest && e.target.closest("button, .mektup")) return;
+  if (e.target.closest && e.target.closest("button, .mektup, .panel")) return;
   ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const kaydir = Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : 0;
@@ -329,6 +345,7 @@ const ANAHTAR = "3ocak-kalp";
 let toplam = +(localStorage.getItem(ANAHTAR) || 0);
 const notlar = (C.gizliNotlar || []).slice();
 let notZaman;
+window.notGoster = (y) => notGoster(y);
 function notGoster(yazi) {
   const n = $("not"); n.textContent = yazi; n.classList.add("gor");
   clearTimeout(notZaman); notZaman = setTimeout(() => n.classList.remove("gor"), 3800);
@@ -369,6 +386,7 @@ async function geriSayim() {
     scene.add(m); ipucuKartlari.push(m);
   }
   ipucuYerles();
+  window.OYUN && OYUN.gunleriCiz(simdi, $("gunler"));
   katman("bekle", true);
   dokunmaDinleyici = ({ ray }) => {
     kalpSay();
@@ -376,7 +394,7 @@ async function geriSayim() {
     if (!vur) return;
     const kart = ipucuKartlari.find((k) => k === vur.object);
     if (kart) { kart.userData.odak = !kart.userData.odak; ipucuKartlari.forEach((k) => k !== kart && (k.userData.odak = false)); return; }
-    zarfSallan = 1; titre([20, 40, 20]); notGoster("Daha değil 🙃");
+    zarfSallan = 1; titre([20, 40, 20]); notGoster(Y("zarfaErkenDokunma"));
   };
   const iki = (n) => String(n).padStart(2, "0");
   const t = setInterval(() => {
@@ -389,16 +407,17 @@ async function geriSayim() {
   }, 250);
 }
 function zarfYerles() {
-  const d = Math.max(9, sigdir(W * 1.35, H * 2.6));
-  const ay = asama === "bekle" ? -H * 0.22 : 0;
-  rig.pos.set(0, -ay, d); rig.look.set(0, -ay, 0);
+  const b = asama === "bekle";
+  const d = Math.max(9, b ? sigdir(W * 1.7, H * 3.4) : sigdir(W * 1.35, H * 2.6));
+  const ay = b ? 0.3 * d * tanYari() : 0;
+  rig.pos.set(0, ay, d); rig.look.set(0, ay, 0);
 }
 function ipucuYerles() {
   const d = rig.pos.z, gor = 2 * d * tanYari(), gen = gor * camera.aspect;
   ipucuKartlari.forEach((m, i) => {
     const s = Math.min(0.62, (gen * 0.42) / PW);
     const n = ipucuKartlari.length;
-    m.userData.ev = new THREE.Vector3(n === 1 ? 0 : (i - (n - 1) / 2) * gen * 0.46, -gor * 0.245, 0.8);
+    m.userData.ev = new THREE.Vector3(n === 1 ? 0 : (i - (n - 1) / 2) * gen * 0.46, rig.pos.y - gor * 0.29, 0.8);
     m.userData.evRot = (i % 2 ? 1 : -1) * 0.12;
     m.userData.s = s;
     m.position.copy(m.userData.ev); m.scale.setScalar(s);
@@ -545,7 +564,7 @@ async function final() {
   tween(6, (k) => (yMat.uniforms.uMorf.value = k), (k) => k * k * (3 - 2 * k));
   await bekle(3200);
   $("finalYazi").textContent = C.final;
-  $("finalAlt").textContent = toplam > 0 ? `Beklerken bana ${toplam} kalp gönderdin. Hepsini aldım.` : "";
+  $("finalAlt").textContent = toplam > 0 ? String(C.finalKalp || "").replace("{sayi}", toplam) : "";
   katman("finalKatman", true);
   titre([40, 80, 40, 80, 120]);
   const yagmur = () => {
@@ -558,14 +577,29 @@ async function final() {
   };
   yagmur();
   $("tekrar").onclick = () => location.reload();
+  if (window.OYUN && OYUN.kuponSayisi()) { const kb = $("kuponlar"); kb.classList.remove("gizli"); kb.onclick = OYUN.kuponlariGoster; }
   dokunmaDinleyici = () => {};
 }
 
 // ───────────── döngü ─────────────
 let onceki = performance.now();
+const gecici = new THREE.Vector3();
 const sag = new THREE.Vector3(), yukari = new THREE.Vector3(), yon = new THREE.Vector3();
+let olcum = { n: 0, top: 0, adim: 0 };
+function uyarla(ms) {
+  if (document.hidden || olcum.adim > 2) return;
+  olcum.n++; olcum.top += ms;
+  if (olcum.n < 90) return;
+  const ort = olcum.top / olcum.n; olcum = { n: 0, top: 0, adim: olcum.adim };
+  if (ort < 21) { olcum.adim = 3; return; }
+  olcum.adim++;
+  if (olcum.adim === 1) { kalite = Math.min(kalite, 1); pikselAyarla(); }
+  else if (olcum.adim === 2) { kalite = 0.75; pikselAyarla(); bulutlar.forEach((b) => (b.visible = false)); }
+}
 function dongu(now) {
-  const dt = Math.min(0.05, (now - onceki) / 1000); onceki = now;
+  const ms = now - onceki;
+  const dt = Math.min(0.05, ms / 1000); onceki = now;
+  uyarla(ms);
   const t = now / 1000;
   for (let i = tweens.length - 1; i >= 0; i--) {
     const tw = tweens[i], k = Math.min(1, (now - tw.t0) / tw.sure);
@@ -598,7 +632,7 @@ function dongu(now) {
   for (const m of ipucuKartlari) {
     if (!m.parent || asama !== "bekle" || !m.userData.ev) continue;
     const u = m.userData;
-    const hedef = u.odak ? new THREE.Vector3(0, -0.2, rig.pos.z - sigdir(PW * 1.3, PH * 1.4)) : u.ev.clone().add(new THREE.Vector3(0, Math.sin(t + u.i * 2) * 0.06, 0));
+    const hedef = u.odak ? gecici.set(0, rig.pos.y, rig.pos.z - sigdir(PW * 1.3, PH * 1.4)) : gecici.copy(u.ev).setY(u.ev.y + Math.sin(t + u.i * 2) * 0.06);
     m.position.lerp(hedef, Math.min(1, dt * 5));
     const s = u.odak ? 1 : u.s; m.scale.setScalar(m.scale.x + (s - m.scale.x) * Math.min(1, dt * 5));
     m.rotation.z += ((u.odak ? 0 : u.evRot) - m.rotation.z) * Math.min(1, dt * 5);
@@ -622,7 +656,7 @@ function dongu(now) {
 }
 
 addEventListener("resize", () => {
-  renderer.setSize(innerWidth, innerHeight, false);
+  pikselAyarla();
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   if (asama === "bekle") { zarfYerles(); ipucuYerles(); }
   else if (asama === "zarf") zarfYerles();
@@ -631,6 +665,12 @@ addEventListener("resize", () => {
 
 // ───────────── başla ─────────────
 (async () => {
+  document.querySelector(".ust-tarih").textContent = Y("ustTarih");
+  $("fotoIpucu").textContent = Y("fotoIpucu");
+  document.querySelector(".mektup-tarih").textContent = Y("mektupTarih");
+  $("devam").textContent = Y("mektupDevam");
+  $("tekrar").textContent = Y("bastanIzle");
+  $("kuponlar").textContent = Y("finalKuponlar");
   try { await Promise.all(["60px Caveat", "150px 'Great Vibes'", "italic 24px 'Playfair Display'"].map((f) => document.fonts.load(f))); } catch (e) {}
   zarfKur();
   requestAnimationFrame(dongu);
