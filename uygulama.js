@@ -545,14 +545,34 @@ async function polaroidDoku(f) {
     }
     x.strokeStyle = "rgba(0,0,0,.18)"; x.lineWidth = 2; x.strokeRect(p, p, s, s);
     x.fillStyle = "#2e2a36"; x.textAlign = "center";
-    x.font = "60px Caveat"; x.fillText(f.not || f.yazi || "", w / 2, p + s + 76, w - 60);
-    if (f.not && f.tarih) { x.globalAlpha = 0.55; x.font = "italic 24px 'Playfair Display'"; x.fillText(f.tarih, w / 2, p + s + 118); x.globalAlpha = 1; }
+    // yazı: sığmazsa en fazla 2 satıra bölünür (sıkıştırılmaz), gerekirse küçülür
+    const yazi = String(f.not || f.yazi || ""), gen = w - 64, tarihVar = !!(f.not && f.tarih);
+    let boy = 60, satirlar = [yazi];
+    for (; boy >= 38; boy -= 4) {
+      x.font = `${boy}px Caveat`;
+      satirlar = satirBol(x, yazi, gen);
+      if (satirlar.length <= 2 && satirlar.every((l) => x.measureText(l).width <= gen)) break;
+    }
+    if (boy < 38) { boy = 38; x.font = `${boy}px Caveat`; satirlar = satirBol(x, yazi, gen); }
+    if (satirlar.length > 2) { let l = satirlar.slice(1).join(" "); while (l.length > 1 && x.measureText(l + "…").width > gen) l = l.slice(0, -1); satirlar = [satirlar[0], l.trimEnd() + "…"]; }
+    const iki = satirlar.length > 1, ilkY = p + s + (iki ? (tarihVar ? 54 : 62) : 76), ara = boy * 0.92;
+    satirlar.forEach((l, i) => x.fillText(l, w / 2, ilkY + i * ara, gen));
+    if (tarihVar) { x.globalAlpha = 0.55; x.font = "italic 24px 'Playfair Display'"; x.fillText(f.tarih, w / 2, iki ? Math.min(h - 14, ilkY + ara + 38) : p + s + 118); x.globalAlpha = 1; }
     // bant
     x.save(); x.translate(w / 2, 14); x.rotate(rnd(-0.08, 0.08));
     x.fillStyle = "rgba(232,160,173,.72)"; x.fillRect(-80, -22, 160, 44);
     x.fillStyle = "rgba(255,255,255,.25)"; for (let i = -80; i < 80; i += 16) x.fillRect(i, -22, 7, 44);
     x.restore();
   });
+}
+function satirBol(x, yazi, gen) {
+  const out = []; let l = "";
+  for (const k of yazi.split(/\s+/).filter(Boolean)) {
+    const d = l ? l + " " + k : k;
+    if (l && x.measureText(d).width > gen) { out.push(l); l = k; } else l = d;
+  }
+  if (l) out.push(l);
+  return out.length ? out : [""];
 }
 const PW = 2.2, PH = 2.68;
 const kenarMat = new THREE.MeshBasicMaterial({ color: 0xf3ece0 });
@@ -889,6 +909,8 @@ async function zarfAsamasi() {
   else zarfYerles();
   $("zarfYazi").textContent = C.zarf;
   dokunmaDinleyici = null;
+  if (GL) setTimeout(kartlariKur, 1200);      // anı fotoğrafları zarf beklerken hazırlanır
+  else (C.fotograflar || []).forEach((f) => { const i = new Image(); i.src = f.foto; });
   await bekle(800);
   katman("zarfKatman", true);
   tut.hazir = true;
@@ -1024,10 +1046,15 @@ async function giris() {
 // ───────────── 4) anılar ─────────────
 const anilarKart = [];
 let yenidenYerles = null;
-async function kartlariKur() {
-  if (anilarKart.length) return;
+// Kartlar bir kez kurulur (zarf beklerken önceden: doruk anında bekleme olmasın)
+let kartlarSoz = null;
+const kartlariKur = () => (kartlarSoz ||= kartlariYap());
+async function kartlariYap() {
   for (const [i, f] of C.fotograflar.entries()) {
     const m = await polaroidYap(f);
+    m.visible = false;
+    renderer.initTexture && renderer.initTexture(m.material[4].map);    // GPU'ya şimdiden yükle
+    await bekle(60);
     const p = new THREE.Vector3(Math.sin(i * 1.7) * 2.8, Math.cos(i * 1.1) * 1.3, -52 - i * 17);
     m.position.copy(p);
     m.userData = { ev: p.clone(), rotY: -Math.sin(i * 1.7) * 0.35, rotZ: rnd(-0.1, 0.1), faz: Math.random() * 6, parlak: 0.6 };
