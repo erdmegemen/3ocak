@@ -86,3 +86,25 @@ h1.buyuk{font-size:clamp(56px,15vw,110px)}
 .muzik{position:fixed;z-index:5;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;
   border:1px solid rgba(233,200,139,.4);background:rgba(15,20,36,.6);color:var(--altin);font-size:20px;cursor:pointer;transition:opacity 1s}
 .muzik.kapali{opacity:.45;text-decoration:line-through}
+
+/* dokunma kalpleri */
+.dokun{margin-top:22px;font-size:15px;letter-spacing:.06em;opacity:.55;animation:nefes 3s ease-in-out infinite}
+@keyframes nefes{50%{opacity:.25}}
+.pk{position:fixed;z-index:4;pointer-events:none;line-height:1;will-change:transform,opacity;
+  animation:patla var(--t) cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes patla{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}
+  70%{opacity:.9}100%{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1) rotate(var(--r));opacity:0}}
+.halka{position:fixed;z-index:3;pointer-events:none;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;
+  border:2px solid rgba(233,200,139,.7);animation:halka .7s ease-out forwards}
+@keyframes halka{to{transform:scale(9);opacity:0}}
+.kalp-sayac{position:fixed;z-index:5;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));padding:8px 14px;border-radius:20px;
+  background:rgba(15,20,36,.6);border:1px solid rgba(217,138,148,.4);color:var(--gul);font-size:17px;transition:opacity 1s,transform .2s}
+.kalp-sayac.pit{transform:scale(1.15)}
+.not{position:fixed;z-index:6;left:50%;top:calc(18px + env(safe-area-inset-top));transform:translate(-50%,-140%);max-width:88vw;
+  background:var(--krem);color:var(--murekkep);font-family:'Caveat',cursive;font-size:24px;padding:10px 20px;border-radius:14px;
+  box-shadow:0 10px 30px rgba(0,0,0,.4);transition:transform .7s cubic-bezier(.3,1.4,.5,1);text-align:center;pointer-events:none}
+.not.gor{transform:translate(-50%,0)}
+.kayan{position:fixed;z-index:0;pointer-events:none;height:2px;width:120px;border-radius:2px;
+  background:linear-gradient(90deg,rgba(255,248,231,0),#fff8e7);animation:kay 1.1s ease-out forwards}
+@keyframes kay{from{transform:translate(0,0) rotate(var(--a));opacity:1}to{transform:translate(var(--dx),var(--dy)) rotate(var(--a));opacity:0}}
+button,.polaroid,.kagit{user-select:none;-webkit-user-select:none}

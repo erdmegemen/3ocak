@@ -17,7 +17,18 @@ window.ICERIK = {
   bekleme: {
     baslik: "Henüz değil, yavrum…",
     alt: "3 Ocak akşamı saat 20.00'de açılacak. Biraz daha sabret.",
+    dokun: "beklerken ekrana dokunabilirsin",
   },
+
+  // Ekrana dokundukça kalpler çıkar. Toplam dokunma sayısı bu sayılara
+  // ulaşınca küçük gizli notlar belirir (sayı telefonda saklanır, günler boyu birikir).
+  gizliNotlar: [
+    { sayi: 10, yazi: "Sabırsız olduğunu biliyordum 😄" },
+    { sayi: 30, yazi: "Her kalp, seni düşündüğüm bir an." },
+    { sayi: 60, yazi: "Bu kadar dokunduysan, sen de beni özledin." },
+    { sayi: 100, yazi: "100 kalp! Yine de 3 Ocak'tan önce açılmıyor 🙃" },
+    { sayi: 200, yazi: "Tamam, kabul. Ben de seni çok seviyorum." },
+  ],
 
   // 1 ve 2 Ocak'ta açılan küçük ipuçları (tarih = o gün açılır)
   ipuclari: [

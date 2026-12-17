@@ -47,17 +47,72 @@
     return el;
   };
 
+  // ── dokununca kalpler ──
+  const RENK = ["#d98a94", "#e9c88b", "#f2b5c0", "#c9516a", "#fbf5ea"];
+  const SEKIL = ["♥", "♥", "♥", "❤", "✦"];
+  const ANAHTAR = "3ocak-kalp";
+  let toplam = +(localStorage.getItem(ANAHTAR) || 0);
+  const notlar = (C.gizliNotlar || []).slice().sort((a, b) => a.sayi - b.sayi);
+  let notZaman;
+  function notGoster(yazi) {
+    const n = $("not"); n.textContent = yazi; n.classList.add("gor");
+    clearTimeout(notZaman); notZaman = setTimeout(() => n.classList.remove("gor"), 3800);
+  }
+  function kalpPatlat(x, y, adet) {
+    const h = document.createElement("span"); h.className = "halka";
+    h.style.left = x + "px"; h.style.top = y + "px"; document.body.append(h); setTimeout(() => h.remove(), 800);
+    for (let i = 0; i < adet; i++) {
+      const k = document.createElement("span"); k.className = "pk";
+      k.textContent = SEKIL[(Math.random() * SEKIL.length) | 0];
+      const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 140;
+      k.style.left = x + "px"; k.style.top = y + "px";
+      k.style.color = RENK[(Math.random() * RENK.length) | 0];
+      k.style.fontSize = 12 + Math.random() * 22 + "px";
+      k.style.setProperty("--x", Math.cos(a) * d + "px");
+      k.style.setProperty("--y", Math.sin(a) * d - 40 + "px");
+      k.style.setProperty("--r", Math.random() * 120 - 60 + "deg");
+      k.style.setProperty("--t", 0.9 + Math.random() * 0.8 + "s");
+      document.body.append(k); setTimeout(() => k.remove(), 1800);
+    }
+  }
+  function sayacGuncelle() { $("kalpSayi").textContent = toplam; }
+  sayacGuncelle();
+  let sonDokunma = 0;
+  document.addEventListener("pointerdown", (e) => {
+    const t = performance.now(); if (t - sonDokunma < 60) return; sonDokunma = t;
+    const buyuk = e.target.closest && e.target.closest(".polaroid, .zarf");
+    kalpPatlat(e.clientX, e.clientY, buyuk ? 8 : 12 + ((Math.random() * 6) | 0));
+    if (aktif && aktif.id === "bekle") {
+      toplam++; localStorage.setItem(ANAHTAR, toplam); sayacGuncelle();
+      const s = $("kalpSayac"); s.classList.remove("gizli"); s.classList.add("pit"); setTimeout(() => s.classList.remove("pit"), 200);
+      const n = notlar.find((n) => n.sayi === toplam); if (n) notGoster(n.yazi);
+    }
+  });
+  // ara sıra kayan yıldız
+  (function kayanYildiz() {
+    const s = document.createElement("span"); s.className = "kayan";
+    const a = 20 + Math.random() * 25;
+    s.style.left = Math.random() * innerWidth * 0.7 + "px"; s.style.top = Math.random() * innerHeight * 0.4 + "px";
+    s.style.setProperty("--a", a + "deg");
+    s.style.setProperty("--dx", Math.cos(a * Math.PI / 180) * 300 + "px");
+    s.style.setProperty("--dy", Math.sin(a * Math.PI / 180) * 300 + "px");
+    document.body.append(s); setTimeout(() => s.remove(), 1200);
+    setTimeout(kayanYildiz, 5000 + Math.random() * 9000);
+  })();
+
   // ── 1) geri sayım ──
   function geriSayim() {
     $("bekleBaslik").textContent = C.bekleme.baslik;
     $("bekleAlt").textContent = C.bekleme.alt;
+    $("dokunYazi").textContent = C.bekleme.dokun || "";
+    if (toplam) $("kalpSayac").classList.remove("gizli");
     const ip = $("ipuclari");
     C.ipuclari.filter((i) => new Date(i.tarih).getTime() <= simdi()).forEach((i) => ip.append(polaroid(i)));
     goster("bekle");
     const iki = (n) => String(n).padStart(2, "0");
     const t = setInterval(() => {
       const k = acilis - simdi();
-      if (k <= 0) { clearInterval(t); zarf(); return; }
+      if (k <= 0) { clearInterval(t); $("kalpSayac").classList.add("gizli"); zarf(); return; }
       $("gun").textContent = Math.floor(k / 864e5);
       $("saat").textContent = iki(Math.floor(k / 36e5) % 24);
       $("dk").textContent = iki(Math.floor(k / 6e4) % 60);
@@ -142,6 +197,7 @@
   // ── 6) final ──
   async function final() {
     $("finalYazi").textContent = C.final;
+    if (toplam > 0) { const p = document.createElement("p"); p.className = "alt"; p.textContent = `Beklerken bana ${toplam} kalp gönderdin. Hepsini aldım.`; $("finalYazi").after(p); }
     await goster("finalEkran");
     const kalp = () => {
       const k = document.createElement("span");
