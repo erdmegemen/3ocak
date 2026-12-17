@@ -17,10 +17,10 @@ window.ICERIK = {
   // "not": listede şarkının altında görünen kısa cümlen (neden bu şarkı?). Boş bırakılabilir.
   // Dosyası olmayan şarkı otomatik atlanır. Sağ alttaki çalardan şarkı değiştirilebilir.
   sarkilar: [
-    { youtube: ["l2aox68JdOs", "Tgr52GdMkg4", "Y0pdQU87dc8"], dosya: "muzik/01.mp3", ad: "(Everything I Do) I Do It for You", sanatci: "Bryan Adams", not: "" },
+    { youtube: ["Y0pdQU87dc8", "l2aox68JdOs"], dosya: "muzik/01.mp3", ad: "(Everything I Do) I Do It for You", sanatci: "Bryan Adams", not: "" },
     { youtube: ["3eT464L1YRA"], dosya: "muzik/02.mp3", ad: "Heaven", sanatci: "Bryan Adams", not: "" },
     { youtube: ["20UpB7XwQv4", "rslMMY64BVg", "jd-qI62gNJM"], dosya: "muzik/03.mp3", ad: "Wicked Game", sanatci: "Chris Isaak", not: "" },
-    { youtube: ["D0yHRqA0py8", "yiEJFbiS9aU"], dosya: "muzik/04.mp3", ad: "Heaven in Your Eyes", sanatci: "Loverboy", not: "" },
+    { youtube: ["yiEJFbiS9aU", "D0yHRqA0py8"], dosya: "muzik/04.mp3", ad: "Heaven in Your Eyes", sanatci: "Loverboy", not: "" },
     { youtube: ["9t5JIjrnkGw"], dosya: "muzik/05.mp3", ad: "Carry Me", sanatci: "Chris de Burgh", not: "" },
     { youtube: ["Cc8BGqfcXCI", "gTwn_LoH7ig", "izGwDsrQ1eQ"], dosya: "muzik/06.mp3", ad: "Careless Whisper", sanatci: "George Michael", not: "" },
     { youtube: ["FoGhN9r1L9o", "SXDofh8KecE", "zNBj4EV_hAo"], dosya: "muzik/07.mp3", ad: "Jesus to a Child", sanatci: "George Michael", not: "" },
