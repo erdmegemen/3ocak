@@ -9,11 +9,8 @@ window.ICERIK = {
   // Açılış anı (Türkiye saatiyle). Bu andan önce sadece geri sayım görünür.
   acilis: "2027-01-03T20:00:00+03:00",
 
-  // ŞARKILAR: Sırayla çalar, bitince sonrakine geçer.
-  // Mümkün olan her şarkı için YouTube'un "Topic" kanalındaki albüm kaydı seçildi (Spotify'daki kaydın aynısı).
-  // "youtube": YouTube videosunun kimliği (youtube.com/watch?v=BURASI). Birden fazla yazılırsa,
-  //            ilki açılmazsa ikincisi denenir. YouTube varsa şarkı oradan çalar.
-  // "dosya":   YouTube yoksa (ya da internetsiz yedekte) kullanılacak mp3. Yoksa atlanır.
+  // ŞARKILAR: muzik/ klasöründeki mp3'ler sırayla çalar, aralarında yumuşak geçiş olur.
+  // ("youtube" alanı sadece kaydın hangi videodan geldiğini not etmek için; site kullanmıyor.)
   // "not": listede şarkının altında görünen kısa cümlen (neden bu şarkı?). Boş bırakılabilir.
   // Dosyası olmayan şarkı otomatik atlanır. Sağ alttaki çalardan şarkı değiştirilebilir.
   sarkilar: [
@@ -30,6 +27,8 @@ window.ICERIK = {
     { youtube: ["DdI598gKkKw", "LlxOzikJ0a4"], dosya: "muzik/11.mp3", ad: "Apocalypse", sanatci: "Cigarettes After Sex", not: "" },
     { youtube: ["4PgOJwUCdIc", "tGv7CUutzqU"], dosya: "muzik/12.mp3", ad: "About You", sanatci: "The 1975", not: "" },
   ],
+  // Şarkılar arası geçiş süresi (saniye): biri kısılırken diğeri açılır.
+  gecisSuresi: 5,
   // Zarf açılınca hangi şarkıyla başlasın? (listedeki sıra, 1'den başlar)
   acilisSarkisi: 1,
   // Beklerken (geri sayım ve oyunlar) müzik çalsın mı? İlk dokunuşta başlar.

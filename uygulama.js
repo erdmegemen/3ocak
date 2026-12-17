@@ -308,7 +308,7 @@ addEventListener("pointerdown", (e) => { bas = { x: e.clientX, y: e.clientY, t: 
 addEventListener("pointerup", (e) => {
   if (!bas) return;
   const dx = e.clientX - bas.x, dy = e.clientY - bas.y; bas = null;
-  if (e.target.closest && e.target.closest("button, .mektup, .panel")) return;
+  if (e.target.closest && e.target.closest("button, .mektup, .panel, #calar")) return;
   ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const kaydir = Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : 0;
@@ -357,72 +357,85 @@ function kalpSay() {
 }
 $("kalpSayi").textContent = toplam;
 
-// ───────────── müzik (çalma listesi: YouTube ya da mp3) ─────────────
-const ses = $("muzik"), calar = $("calar"), mBtn = $("muzikBtn");
-const liste = (C.sarkilar || []).filter((s) => (s.youtube && s.youtube.length) || s.dosya);
-const ytVar = liste.some((s) => s.youtube && s.youtube.length);
-if (ytVar) calar.classList.add("yt");
-let sIdx = 0, altIdx = 0, hataSayisi = 0, muzikBasladi = false, istenen = false;
-let yt = null, ytHazir = false, motor = null, ses100 = 100;
-const ytSarki = (s) => s.youtube && s.youtube.length;
+// ───────────── müzik (çalma listesi, şarkılar arası yumuşak geçiş) ─────────────
+const calar = $("calar"), mBtn = $("muzikBtn");
+const liste = (C.sarkilar || []).filter((s) => s.dosya);
+const GECIS = (C.gecisSuresi ?? 5) * 1000;       // ms
+const caliciler = [$("muzik"), new Audio()];
+caliciler.forEach((a) => { a.preload = "auto"; a.volume = 0; });
+let aktifC = 0, sIdx = 0, hataSayisi = 0, muzikBasladi = false, istenen = false, gecisteMi = false, anaSes = 1;
+const simdiki = () => caliciler[aktifC];
+// iPhone'da audio.volume değiştirilemiyor; bu yüzden ses Web Audio kazancıyla kısılıp açılıyor.
+let sesBaglam = null; const kazanc = [null, null];
+function sesKur() {
+  if (!sesBaglam) {
+    try {
+      sesBaglam = new (window.AudioContext || window.webkitAudioContext)();
+      caliciler.forEach((a, i) => { const g = sesBaglam.createGain(); g.gain.value = a.volume; sesBaglam.createMediaElementSource(a).connect(g).connect(sesBaglam.destination); kazanc[i] = g; a.volume = 1; });
+    } catch (e) { sesBaglam = null; }
+  }
+  if (sesBaglam && sesBaglam.state !== "running") sesBaglam.resume().catch(() => {});
+}
+const sesAl = (a) => (sesBaglam ? kazanc[caliciler.indexOf(a)].gain.value : a.volume);
+const sesVer = (a, v) => { if (sesBaglam) kazanc[caliciler.indexOf(a)].gain.value = v; else a.volume = v; };
 function adYaz() { const s = liste[sIdx]; $("sarkiAd").textContent = s.sanatci ? `${s.ad} · ${s.sanatci}` : s.ad; }
-function sesAyarla(v) { ses100 = v; ses.volume = v / 100; if (yt && ytHazir) yt.setVolume(v); }
-function sarkiYukle(i, calsin) {
-  sIdx = ((i % liste.length) + liste.length) % liste.length; altIdx = 0; adYaz();
-  const s = liste[sIdx];
-  if (ytSarki(s) && ytHazir) {
-    motor = "yt"; ses.pause();
-    calsin ? yt.loadVideoById(s.youtube[0]) : yt.cueVideoById(s.youtube[0]);
-  } else if (s.dosya) {
-    motor = "ses"; if (yt && ytHazir) yt.stopVideo();
-    ses.src = s.dosya; if (calsin) ses.play().catch(() => {});
-  } else if (calsin) sonraki();
+function sesTween(a, hedef, ms) {
+  const bas = sesAl(a), t0 = performance.now();
+  clearInterval(a._ti);
+  return new Promise((r) => {
+    a._ti = setInterval(() => {
+      const k = Math.min(1, (performance.now() - t0) / ms);
+      sesVer(a, Math.max(0, Math.min(1, bas + (hedef - bas) * k)));
+      if (k >= 1) { clearInterval(a._ti); r(); }
+    }, 50);
+  });
 }
-function sonraki() { if (++hataSayisi > liste.length * 2) return; sarkiYukle(sIdx + 1, true); }
-function cal() {
-  istenen = true;
-  const s = liste[sIdx];
-  if (motor === "yt" || (ytSarki(s) && ytHazir)) { if (motor !== "yt") sarkiYukle(sIdx, true); else yt.playVideo(); }
-  else if (s.dosya) { motor = "ses"; ses.src || (ses.src = s.dosya); ses.play().catch(() => {}); }
+// i. şarkıya geç: eski çalan sesi kısarken yenisi açılır
+function gec(i, ms = GECIS) {
+  if (!liste.length) return;
+  sesKur();
+  sIdx = ((i % liste.length) + liste.length) % liste.length; adYaz();
+  const eski = simdiki(); aktifC = 1 - aktifC; const yeni = simdiki();
+  gecisteMi = true;
+  yeni.src = liste[sIdx].dosya; yeni.currentTime = 0; sesVer(yeni, 0);
+  yeni.play().then(() => { hataSayisi = 0; calarDurum(true); }).catch(() => {});
+  sesTween(yeni, anaSes, ms).then(() => (gecisteMi = false));
+  if (!eski.paused) sesTween(eski, 0, ms).then(() => eski.pause());
 }
-function durdur() { istenen = false; motor === "yt" ? yt.pauseVideo() : ses.pause(); }
-function caliyorMu() { return motor === "yt" ? yt && yt.getPlayerState && yt.getPlayerState() === 1 : !ses.paused; }
-function calarDurum(acik) { mBtn.classList.toggle("kapali", !acik); if (acik) { hataSayisi = 0; calar.classList.remove("gizli"); } }
+function calarDurum(acik) { mBtn.classList.toggle("kapali", !acik); if (acik) calar.classList.remove("gizli"); }
+caliciler.forEach((a) => {
+  // şarkının bitmesine GECIS kadar kala bir sonrakine yumuşakça geç
+  a.addEventListener("timeupdate", () => {
+    if (a !== simdiki() || gecisteMi || !istenen || !a.duration) return;
+    if (a.duration - a.currentTime <= GECIS / 1000) gec(sIdx + 1);
+  });
+  a.addEventListener("ended", () => { if (a === simdiki() && istenen && !gecisteMi) gec(sIdx + 1, 800); });
+  a.addEventListener("error", () => { if (a === simdiki() && istenen && ++hataSayisi < liste.length) gec(sIdx + 1, 300); });
+});
+if (liste.length) { adYaz(); simdiki().src = liste[0].dosya; }
 
-// mp3
-ses.addEventListener("ended", () => sonraki());
-ses.addEventListener("error", () => { if (motor === "ses" && istenen) sonraki(); });
-ses.onplaying = () => calarDurum(true);
-ses.onpause = () => calarDurum(false);
-
-// YouTube
-if (ytVar) {
-  window.onYouTubeIframeAPIReady = () => {
-    yt = new YT.Player("ytOynatici", {
-      width: 96, height: 54,
-      playerVars: { playsinline: 1, controls: 0, disablekb: 1, rel: 0, fs: 0, iv_load_policy: 3 },
-      events: {
-        onReady: () => { ytHazir = true; yt.setVolume(ses100); if (liste.length) sarkiYukle(sIdx, istenen); },
-        onStateChange: (e) => {
-          if (e.data === 1) calarDurum(true);
-          else if (e.data === 2) calarDurum(false);
-          else if (e.data === 0) sonraki();
-        },
-        onError: () => {
-          const s = liste[sIdx];
-          if (s.youtube[++altIdx]) yt.loadVideoById(s.youtube[altIdx]);
-          else if (s.dosya) { motor = "ses"; ses.src = s.dosya; ses.play().catch(() => sonraki()); }
-          else sonraki();
-        },
-      },
-    });
-  };
-  const sc = document.createElement("script"); sc.src = "https://www.youtube.com/iframe_api"; document.head.append(sc);
-}
-if (liste.length) { adYaz(); if (!ytSarki(liste[0])) sarkiYukle(0, false); }
-
+function cal() { sesKur(); istenen = true; const a = simdiki(); a.play().then(() => calarDurum(true)).catch(() => {}); sesTween(a, anaSes, 600); }
+function durdur() { istenen = false; const a = simdiki(); sesTween(a, 0, 400).then(() => { a.pause(); calarDurum(false); }); }
+const caliyorMu = () => !simdiki().paused && istenen;
+// ── ses seviyesi / sessiz ──
+const SES_ANAHTAR = "3ocak-ses";
+let sesKayit = JSON.parse(localStorage.getItem(SES_ANAHTAR) || '{"s":80,"m":false}');
+const sesUygula = () => {
+  anaSes = sesKayit.m ? 0 : Math.pow(sesKayit.s / 100, 1.6);
+  localStorage.setItem(SES_ANAHTAR, JSON.stringify(sesKayit));
+  if (!gecisteMi && istenen) { clearInterval(simdiki()._ti); sesVer(simdiki(), anaSes); }
+  calar.classList.toggle("sessiz", sesKayit.m || sesKayit.s === 0);
+  $("sessiz").textContent = sesKayit.m ? "sesi aç" : "sessiz";
+  $("sesKaydirici").value = sesKayit.s;
+};
+sesUygula();
+$("sesBtn").onclick = (e) => { e.stopPropagation(); $("sesKutu").classList.toggle("gizli"); };
+$("sesKaydirici").oninput = (e) => { sesKur(); sesKayit.s = +e.target.value; sesKayit.m = false; sesUygula(); };
+$("sessiz").onclick = () => { sesKur(); sesKayit.m = !sesKayit.m; sesUygula(); };
+$("onceki").onclick = () => { istenen = true; gec(simdiki().currentTime > 8 ? sIdx : sIdx - 1, 1200); };
+addEventListener("pointerdown", (e) => { if (!e.target.closest || !e.target.closest("#calar")) $("sesKutu").classList.add("gizli"); });
 mBtn.onclick = () => (caliyorMu() ? durdur() : cal());
-$("sonraki").onclick = () => { hataSayisi = 0; sarkiYukle(sIdx + 1, true); istenen = true; };
+$("sonraki").onclick = () => { istenen = true; gec(sIdx + 1, 1500); };
 $("sarkiAd").onclick = () => {
   if (!window.OYUN || !OYUN.panelAc) return;
   const p = OYUN.panelAc(Y("sarkiListesiBaslik"));
@@ -431,20 +444,19 @@ $("sarkiAd").onclick = () => {
     const b = document.createElement("button"); b.className = "sarki-satir" + (i === sIdx ? " simdi" : "");
     b.innerHTML = `<span class="no">${i === sIdx ? "♪" : i + 1}</span><span><b></b><small></small><em></em></span>`;
     b.querySelector("b").textContent = s.ad; b.querySelector("small").textContent = s.sanatci || ""; b.querySelector("em").textContent = s.not || "";
-    b.onclick = () => { hataSayisi = 0; istenen = true; sarkiYukle(i, true); ul.querySelectorAll(".sarki-satir").forEach((x, j) => { x.classList.toggle("simdi", j === i); x.querySelector(".no").textContent = j === i ? "♪" : j + 1; }); };
+    b.onclick = () => { istenen = true; gec(i, 1500); ul.querySelectorAll(".sarki-satir").forEach((x, j) => { x.classList.toggle("simdi", j === i); x.querySelector(".no").textContent = j === i ? "♪" : j + 1; }); };
     ul.append(b);
   });
   p.append(ul);
 };
 function muzikBaslat(sira) {
   if (!liste.length) return;
-  const yeni = sira != null && sira - 1 !== sIdx;
-  if (!yeni && muzikBasladi && caliyorMu()) return;
-  muzikBasladi = true;
-  sesAyarla(0);
-  if (yeni) { istenen = true; sarkiYukle(sira - 1, true); } else cal();
-  calar.classList.remove("gizli");
-  tween(5, (k) => sesAyarla(Math.round(k * 100)), (k) => k, "ses");
+  sesKur(); istenen = true; muzikBasladi = true;
+  if (sira != null && sira - 1 !== sIdx) return gec(sira - 1, 4000);
+  if (caliyorMu() && sesAl(simdiki()) > 0) return;
+  const a = simdiki(); sesVer(a, 0);
+  a.play().then(() => calarDurum(true)).catch(() => {});
+  sesTween(a, anaSes, 4000);
 }
 
 // ───────────── 1) geri sayım ─────────────
