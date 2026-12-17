@@ -816,7 +816,14 @@ async function geriSayim() {
     zarfSallan = 1; titre([20, 40, 20]); notGoster(Y("zarfaErkenDokunma"));
   };
   const iki = (n) => String(n).padStart(2, "0");
+  // Gece yarısı sınırları: sayfa açıkken bir gün dönerse yeni ipucu/oyun hemen açılır; yılbaşında küçük bir kutlama
+  const sinirlar = [...(C.ipuclari || []), ...Object.values(C.oyunlar || {})].map((x) => new Date(x.tarih).getTime()).filter((x) => !isNaN(x));
+  let sonAn = simdi();
   const t = setInterval(() => {
+    const an = simdi();
+    if (sinirlar.some((b) => sonAn < b && an >= b)) { ipuclariGuncelle(); window.OYUN && OYUN.yenile && OYUN.yenile(); }
+    if (sonAn < YENI_YIL && an >= YENI_YIL) yeniYil();
+    sonAn = an;
     const k = acilis - simdi();
     if (k <= 0) { clearInterval(t); zarfAsamasi(); return; }
     $("gun").textContent = Math.floor(k / 864e5);
@@ -847,6 +854,12 @@ async function ipuclariGuncelle() {
   }
   if (GL) { ipucuYerles(); if (yeni && asama === "bekle" && gosterilenIpucu.size > 0) yeni.scale.setScalar(0.01); }
   ipucuMesgul = false;
+}
+const YENI_YIL = (() => { const y = new Date(acilis + 3 * 3600e3).getUTCFullYear(); return new Date(`${y}-01-01T00:00:00+03:00`).getTime(); })();
+function yeniYil() {
+  if (C.yeniYilMesaji) notGoster(C.yeniYilMesaji);
+  titre([60, 80, 60, 80, 160]);
+  for (let i = 0; i < 9; i++) setTimeout(() => window.kalpEkran(innerWidth * rnd(0.15, 0.85), innerHeight * rnd(0.2, 0.7), 16), i * 140);
 }
 function zarfYerles() {
   const b = asama === "bekle";

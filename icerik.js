@@ -54,6 +54,9 @@ window.ICERIK = {
     { sayi: 200, yazi: "Tamam, kabul. Ben de seni çok seviyorum." },
   ],
 
+  // Sayfa açıkken yılbaşı gece yarısı geçilirse çıkan kısa mesaj (boşsa sadece kalpler uçar)
+  yeniYilMesaji: "Mutlu yıllar ♥",
+
   // 1 ve 2 Ocak'ta açılan küçük ipuçları (tarih = o gün açılır)
   ipuclari: [
     { tarih: "2027-01-01T00:00:00+03:00", foto: "foto/1.svg", yazi: "Yeni yılın ilk günü. Bir şey hatırlatayım mı?" },
