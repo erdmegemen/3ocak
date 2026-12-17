@@ -106,6 +106,22 @@ window.ICERIK = {
     },
   },
 
+  // ── DEFTER ŞİFRELERİ ── defterde sakladığın kelimeler (ör. altı çizili harfler).
+  // Sitede 🗝️ düğmesine dokunup kelimeyi yazınca o kelimenin sırrı açılır.
+  // Liste boşsa 🗝️ düğmesi hiç görünmez.
+  // Büyük/küçük harf, boşluk ve Türkçe harfler önemsiz: "Kahve", "KAHVE", "kah ve" hepsi aynı;
+  // ş=s, ç=c, ğ=g, ü=u, ö=o, ı=i sayılır.
+  //   kod:    defterdeki kelime (zorunlu)
+  //   tarih:  (isteğe bağlı) bu andan önce yazılırsa "henüz erken" der
+  //   baslik: (isteğe bağlı) sırrın başlığı; fotoğraf varsa polaroidin altına yazılır
+  //   yazi:   açılınca görünen yazı (yeni satır için \n)
+  //   foto:   (isteğe bağlı) foto/ klasöründen bir fotoğraf
+  //   sarki:  (isteğe bağlı) açılınca çalacak şarkının sırası (1'den başlar)
+  // Örnek (başındaki // işaretlerini silip doldur):
+  //   { kod: "kelime", tarih: "2027-01-01T00:00:00+03:00", baslik: "", yazi: "", foto: "foto/1.svg", sarki: 3 },
+  sifreler: [
+  ],
+
   // Zarf ekranı
   zarf: "Zarfı açmak için dokun.",
 
@@ -178,5 +194,23 @@ window.ICERIK = {
     kuponZaten: "Bu kupon zaten sende 😌",
     tekrarOyna: "tekrar oyna",
     sarkiListesiBaslik: "Sana söylemek istediğim şarkılar",
+    // defter şifreleri ve oyun listesi (oyunlar.js)
+    sirButonu: "şifre",
+    sirBaslik: "Defterdeki sır",
+    sirAlt: "Defterde saklı bir kelime buldun mu? Buraya yaz.",
+    sirYerTutucu: "· · · · ·",
+    sirAc: "aç",
+    sirBos: "Önce bir kelime yaz ✍️",
+    sirYanlis: ["Bu anahtar bu kilide uymadı 🙃", "Defteri bir daha incele 📖", "Neredeyse… ama değil 🤏", "Bu sır biraz daha saklanmak istiyor 🤫"],
+    sirErken: "Doğru kelime! Ama bu sır {gun} günü açılacak 🤫",
+    sirAcildi: "Kilit açıldı ♥",
+    sirTekrar: "Bu sırrı zaten açmıştın ♥",
+    sirlarListe: "açtığın sırlar",
+    sirNo: "Sır № {no}",
+    sirSarki: "♪ {ad}",
+    geri: "‹ geri",
+    oyunlarBaslik: "Oyunlar",
+    oyunlarKuponlar: "Aşk kuponların ({n})",
+    oyunlarSirlar: "Defterdeki sırlar ({n})",
   },
 };
