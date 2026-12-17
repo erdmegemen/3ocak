@@ -88,8 +88,8 @@ body{color:var(--yazi);font-family:var(--serif);overflow:hidden;-webkit-tap-high
   background:var(--krem);color:var(--murekkep);font-family:var(--el);font-size:25px;padding:10px 22px;border-radius:14px;
   box-shadow:0 12px 34px rgba(0,0,0,.45);transition:transform .8s cubic-bezier(.3,1.5,.5,1),opacity .5s;text-align:center;pointer-events:none;opacity:0}
 .not.gor{transform:translate(-50%,0);opacity:1}
-.muzik{position:fixed;z-index:5;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;
-  border:1px solid rgba(240,210,154,.4);background:rgba(10,12,24,.55);cursor:pointer;display:flex;align-items:center;justify-content:center;
+.muzik{flex:none;width:38px;height:38px;border-radius:50%;
+  border:0;background:rgba(240,210,154,.12);cursor:pointer;display:flex;align-items:center;justify-content:center;
   gap:3px;transition:opacity 1s;}
 .muzik span{width:3px;height:16px;background:var(--altin);border-radius:2px;animation:esit 1s ease-in-out infinite}
 .muzik span:nth-child(2){animation-delay:-.4s}.muzik span:nth-child(3){animation-delay:-.7s}
@@ -166,3 +166,18 @@ body{color:var(--yazi);font-family:var(--serif);overflow:hidden;-webkit-tap-high
 .kupon-damga{position:absolute;right:14px;top:8px;font-size:9px;letter-spacing:.3em;color:#a8323e;opacity:.6}
 .final-btnler{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .final-btnler .ince-btn{margin-top:46px}
+
+/* çalar */
+.calar{position:fixed;z-index:5;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:4px;
+  max-width:min(62vw,300px);padding:3px;border-radius:999px;background:rgba(10,12,24,.72);border:1px solid rgba(240,210,154,.35);transition:opacity 1s}
+.sarki-ad{flex:1;min-width:0;background:none;border:0;color:var(--yazi);font:italic 13px var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  text-align:left;padding:0 4px;cursor:pointer;opacity:.85}
+.sonraki{flex:none;width:32px;height:32px;border-radius:50%;border:0;background:none;color:var(--altin);font-size:22px;line-height:1;cursor:pointer}
+.sarki-listesi{display:grid;gap:6px;margin-top:10px;text-align:left}
+.sarki-satir{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);
+  color:var(--yazi);cursor:pointer;text-align:left;font-family:var(--serif)}
+.sarki-satir.simdi{border-color:rgba(240,210,154,.5);background:rgba(240,210,154,.1)}
+.sarki-satir .no{width:20px;text-align:center;color:var(--altin);font-size:13px;opacity:.8}
+.sarki-satir b{display:block;font-weight:400;font-size:15px}
+.sarki-satir small{font-style:italic;font-size:12px;opacity:.6}
+#bekle > .dokun{margin-bottom:58px}

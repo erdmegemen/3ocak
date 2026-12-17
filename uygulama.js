@@ -357,18 +357,47 @@ function kalpSay() {
 }
 $("kalpSayi").textContent = toplam;
 
-// ───────────── müzik ─────────────
-const ses = $("muzik"), mBtn = $("muzikBtn");
-ses.src = C.sarki;
-let sesVar = true;
-ses.addEventListener("error", () => { sesVar = false; mBtn.remove(); });
-mBtn.onclick = () => (ses.paused ? ses.play() : ses.pause());
+// ───────────── müzik (çalma listesi) ─────────────
+const ses = $("muzik"), calar = $("calar"), mBtn = $("muzikBtn");
+const liste = (C.sarkilar || (C.sarki ? [{ dosya: C.sarki, ad: C.sarkiAdi || "", sanatci: "" }] : [])).filter((s) => s.dosya);
+let sIdx = 0, hataSayisi = 0, muzikBasladi = false, istenen = false;
+function sarkiYukle(i) {
+  sIdx = ((i % liste.length) + liste.length) % liste.length;
+  const s = liste[sIdx];
+  ses.src = s.dosya;
+  $("sarkiAd").textContent = s.sanatci ? `${s.ad} · ${s.sanatci}` : s.ad;
+}
+function cal() { istenen = true; return ses.play().then(() => { hataSayisi = 0; calar.classList.remove("gizli"); }); }
+if (liste.length) sarkiYukle(0);
+ses.addEventListener("ended", () => { sarkiYukle(sIdx + 1); cal().catch(() => {}); });
+ses.addEventListener("error", () => {
+  if (!liste.length || ++hataSayisi >= liste.length) { calar.classList.add("gizli"); return; }
+  sarkiYukle(sIdx + 1); if (istenen) cal().catch(() => {});
+});
+mBtn.onclick = () => (ses.paused ? cal().catch(() => {}) : (istenen = false, ses.pause()));
+$("sonraki").onclick = () => { sarkiYukle(sIdx + 1); cal().catch(() => {}); };
+$("sarkiAd").onclick = () => {
+  if (!window.OYUN || !OYUN.panelAc) return;
+  const p = OYUN.panelAc(Y("sarkiListesiBaslik"));
+  const ul = document.createElement("div"); ul.className = "sarki-listesi";
+  liste.forEach((s, i) => {
+    const b = document.createElement("button"); b.className = "sarki-satir" + (i === sIdx ? " simdi" : "");
+    b.innerHTML = `<span class="no">${i === sIdx ? "♪" : i + 1}</span><span><b></b><small></small></span>`;
+    b.querySelector("b").textContent = s.ad; b.querySelector("small").textContent = s.sanatci || "";
+    b.onclick = () => { sarkiYukle(i); cal().catch(() => {}); ul.querySelectorAll(".sarki-satir").forEach((x, j) => { x.classList.toggle("simdi", j === i); x.querySelector(".no").textContent = j === i ? "♪" : j + 1; }); };
+    ul.append(b);
+  });
+  p.append(ul);
+};
 ses.onplay = () => mBtn.classList.remove("kapali");
 ses.onpause = () => mBtn.classList.add("kapali");
-function muzikBaslat() {
-  if (!sesVar) return;
+function muzikBaslat(sira) {
+  if (!liste.length) return;
+  if (sira != null && sira - 1 !== sIdx) sarkiYukle(sira - 1);
+  else if (muzikBasladi && !ses.paused) return;
+  muzikBasladi = true;
   ses.volume = 0;
-  ses.play().then(() => { mBtn.classList.remove("gizli"); tween(6, (k) => (ses.volume = k), (k) => k); }).catch(() => {});
+  cal().then(() => tween(5, (k) => (ses.volume = k), (k) => k, "ses")).catch(() => {});
 }
 
 // ───────────── 1) geri sayım ─────────────
@@ -389,6 +418,7 @@ async function geriSayim() {
   window.OYUN && OYUN.gunleriCiz(simdi, $("gunler"));
   katman("bekle", true);
   dokunmaDinleyici = ({ ray }) => {
+    if (C.bekleyisteMuzik && !muzikBasladi) muzikBaslat();
     kalpSay();
     const vur = ray.intersectObjects([...ipucuKartlari, zarf], true)[0];
     if (!vur) return;
@@ -438,7 +468,7 @@ async function zarfAsamasi() {
   dokunmaDinleyici = () => { dokunmaDinleyici = null; zarfAc(); };
 }
 async function zarfAc() {
-  jiroBaslat(); muzikBaslat(); titre([30, 60, 30]);
+  jiroBaslat(); muzikBaslat(C.acilisSarkisi || 1); titre([30, 60, 30]);
   katman("zarfKatman", false);
   asama = "aciliyor";
   await tween(0.5, (k) => (muhur.material.opacity = 1 - k));
@@ -602,7 +632,7 @@ function dongu(now) {
   uyarla(ms);
   const t = now / 1000;
   for (let i = tweens.length - 1; i >= 0; i--) {
-    const tw = tweens[i], k = Math.min(1, (now - tw.t0) / tw.sure);
+    const tw = tweens[i], k = Math.max(0, Math.min(1, (now - tw.t0) / tw.sure));
     tw.fn(tw.ease(k));
     if (k >= 1) { tweens.splice(i, 1); tw.res(); }
   }

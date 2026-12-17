@@ -9,9 +9,26 @@ window.ICERIK = {
   // Açılış anı (Türkiye saatiyle). Bu andan önce sadece geri sayım görünür.
   acilis: "2027-01-03T20:00:00+03:00",
 
-  // Şarkı: mp3 dosyasını muzik/ klasörüne "sarki.mp3" adıyla koy.
-  sarki: "muzik/sarki.mp3",
-  sarkiAdi: "Bizim şarkımız",
+  // ŞARKILAR: mp3 dosyalarını muzik/ klasörüne bu adlarla koy. Sırayla çalar, bitince sonrakine geçer.
+  // Dosyası olmayan şarkı otomatik atlanır. Sağ alttaki çalardan şarkı değiştirilebilir.
+  sarkilar: [
+    { dosya: "muzik/01.mp3", ad: "(Everything I Do) I Do It for You", sanatci: "Bryan Adams" },
+    { dosya: "muzik/02.mp3", ad: "Heaven", sanatci: "Bryan Adams" },
+    { dosya: "muzik/03.mp3", ad: "Wicked Game", sanatci: "Chris Isaak" },
+    { dosya: "muzik/04.mp3", ad: "Heaven in Your Eyes", sanatci: "Loverboy" },
+    { dosya: "muzik/05.mp3", ad: "Carry Me", sanatci: "Chris de Burgh" },
+    { dosya: "muzik/06.mp3", ad: "Careless Whisper", sanatci: "George Michael" },
+    { dosya: "muzik/07.mp3", ad: "Jesus to a Child", sanatci: "George Michael" },
+    { dosya: "muzik/08.mp3", ad: "Kissing a Fool", sanatci: "George Michael" },
+    { dosya: "muzik/09.mp3", ad: "Cowboys and Angels", sanatci: "George Michael" },
+    { dosya: "muzik/10.mp3", ad: "K.", sanatci: "Cigarettes After Sex" },
+    { dosya: "muzik/11.mp3", ad: "Apocalypse", sanatci: "Cigarettes After Sex" },
+    { dosya: "muzik/12.mp3", ad: "About You", sanatci: "The 1975" },
+  ],
+  // Zarf açılınca hangi şarkıyla başlasın? (listedeki sıra, 1'den başlar)
+  acilisSarkisi: 1,
+  // Beklerken (geri sayım ve oyunlar) müzik çalsın mı? İlk dokunuşta başlar.
+  bekleyisteMuzik: true,
 
   // Geri sayım ekranındaki yazılar
   bekleme: {
@@ -124,5 +141,6 @@ window.ICERIK = {
     kuponYok: "Henüz kupon yok. Günlük oyunları oyna!",
     kuponKullan: "Kullanmak için ekran görüntüsünü bana göster 😌",
     kuponDamga: "KUPON",
+    sarkiListesiBaslik: "Bizim şarkılarımız",
   },
 };

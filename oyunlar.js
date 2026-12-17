@@ -199,5 +199,5 @@
     });
   }
 
-  window.OYUN = { gunleriCiz, kuponlariGoster, kuponSayisi: () => oku(KUPON).length };
+  window.OYUN = { gunleriCiz, kuponlariGoster, panelAc, kuponSayisi: () => oku(KUPON).length };
 })();
