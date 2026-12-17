@@ -59,6 +59,18 @@ window.ICERIK = {
 
   // ── GÜNLÜK OYUNLAR ── her biri kendi tarihinde açılır, kazanınca bir kupon verir.
   oyunlar: {
+    // (EK OYUN, isteğe bağlı) 31 Aralık: kalpleri yakala. İstemezsen bu bloğu komple silmen yeterli.
+    // Kupon yazısı örnek: kendine göre değiştir.
+    kalpler: {
+      tarih: "2026-12-31T00:00:00+03:00",
+      etiket: "31 Aralık",
+      baslik: "Kalpleri yakala",
+      ipucu: "Düşen kalplere dokun",
+      hedef: 15,
+      sayac: "{n} / {hedef} kalp",
+      bitti: "Hepsini yakaladın. Benimki zaten sende.",
+      kupon: { ikon: "🌙", baslik: "Bir dilek hakkı", alt: "Ne dilersen, bir kez." },
+    },
     // 1 Ocak: bilgi yarışması. "dogru" = doğru seçeneğin sırası (0'dan başlar).
     yarisma: {
       tarih: "2027-01-01T00:00:00+03:00",
@@ -69,7 +81,13 @@ window.ICERIK = {
         { soru: "Benim en sevdiğim halin hangisi?", secenekler: ["Gülerken", "Uykuluyken", "Kızgınken 😄", "Hepsi"], dogru: 3, not: "Kandırmaca soruydu. Hepsi." },
         { soru: "Birlikte en çok yapmak istediğim şey?", secenekler: ["Seyahat", "Film gecesi", "Yemek yapmak", "Seninle her şey"], dogru: 3, not: "Cevap hep bu olacak." },
       ],
-      yanlis: ["Hmm, emin misin? 🤨", "Yaklaştın ama değil 😄", "Bunu unuttuğunu not ettim 📝", "Bir daha dene aşkım"],
+      yanlis: ["Hmm, emin misin? 🤨", "Yaklaştın ama değil 😄", "Bunu unuttuğunu not ettim 📝", "Bir daha dene aşkım", "Sıcak… ama değil 🔥", "Bu cevaba gülümsedim ama yanlış 😌"],
+      // Sonuç ekranındaki cümle. "oran" = ilk denemede bilinen soruların oranı (1 = hepsi, 0.5 = yarısı).
+      sonuclar: [
+        { oran: 1, yazi: "Hepsini ilk seferde bildin. Beni benden iyi tanıyorsun." },
+        { oran: 0.5, yazi: "Fena değil! Unuttuklarını birlikte yeniden yaşarız." },
+        { oran: 0, yazi: "Puanın hiç önemli değil, kalbin doğru yerde. ♥" },
+      ],
       kupon: { ikon: "☕", baslik: "Yatağa kahvaltı", alt: "Bir sabah, sen uyanmadan." },
     },
     // 2 Ocak: anı eşleştirme (6 fotoğraf = 12 kart)
@@ -128,7 +146,7 @@ window.ICERIK = {
     ustTarih: "3 · I · MMXXVII",
     zarfaErkenDokunma: "Daha değil 🙃",
     kilitliOyun: "{gun} günü açılacak 🤫",
-    gunEtiketleri: { yarisma: "1 Ocak", hafiza: "2 Ocak", yildiz: "3 Ocak" },
+    gunEtiketleri: { yarisma: "1 Ocak", hafiza: "2 Ocak", yildiz: "3 Ocak" }, // (ek oyunun etiketi kendi bloğunda)
     kuponlarButonu: "kuponlar",
     fotoIpucu: "dokun · kaydır · telefonu eğ",
     mektupTarih: "3 Ocak 2027",
@@ -139,7 +157,13 @@ window.ICERIK = {
     hafizaBaslangic: "Aynı anıyı bul",
     hafizaHamle: "{hamle} hamle",
     hafizaBitti: "{hamle} hamlede bitirdin! Hafızana hayranım.",
+    hafizaCift: "{bulunan} / {toplam} anı",
+    yarismaSiradaki: "sıradaki",
+    yarismaSonucuGor: "sonucu gör",
+    yarismaSkor: "{dogru} / {toplam}",
+    yarismaSkorAlt: "ilk denemede bildiklerin",
     yildizBaslangic: "Parlayan yıldızdan başla, sırayla dokun",
+    yildizDevam: "Sıradakine dokun ya da parmağını gezdir",
     kuponKazandin: "Bir kupon kazandın!",
     kuponKaydedildi: "Kuponların kaydedildi. İstediğin zaman kullanabilirsin.",
     kuponTamam: "tamam",
@@ -147,6 +171,12 @@ window.ICERIK = {
     kuponYok: "Henüz kupon yok. Günlük oyunları oyna!",
     kuponKullan: "Kullanmak için ekran görüntüsünü bana göster 😌",
     kuponDamga: "KUPON",
+    kuponNo: "№ {no}",
+    kuponMuhur: "geçerli ♥",
+    kuponunuAl: "kuponunu al 🎟️",
+    kuponAcIpucu: "açmak için dokun",
+    kuponZaten: "Bu kupon zaten sende 😌",
+    tekrarOyna: "tekrar oyna",
     sarkiListesiBaslik: "Sana söylemek istediğim şarkılar",
   },
 };

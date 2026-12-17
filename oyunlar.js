@@ -1,8 +1,9 @@
 // Günlük oyunlar ve aşk kuponları
+// Yazıların hepsi icerik.js'te (oyunlar + yazilar). Bir oyunu kaldırmak için icerik.js'teki bloğunu silmek yeter.
 (function () {
   const C = window.ICERIK, O = C.oyunlar || {};
-  const Y = (k, d = {}) => String((C.yazilar || {})[k] ?? "").replace(/\{(\w+)\}/g, (_, a) => d[a] ?? "");
-  const etiket = (id, varsayilan) => ((C.yazilar || {}).gunEtiketleri || {})[id] || varsayilan;
+  const sablon = (s, d = {}) => String(s ?? "").replace(/\{(\w+)\}/g, (_, a) => d[a] ?? "");
+  const Y = (k, d) => sablon((C.yazilar || {})[k], d);
   const $ = (id) => document.getElementById(id);
   const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
   // Önizlemede (?tarih=...) kazanılanlar ayrı saklanır, gerçek ziyareti etkilemez. ?sifirla=1 hepsini siler.
@@ -10,49 +11,85 @@
   if (URLP.has("sifirla")) Object.keys(localStorage).filter((k) => k.includes("3ocak-")).forEach((k) => localStorage.removeItem(k));
   const ON = URLP.has("tarih") ? "onizleme-" : "";
   const KUPON = ON + "3ocak-kupon", BITTI = ON + "3ocak-oyun";
-  const oku = (k) => { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch (e) { return []; } };
-  const yaz = (k, v) => localStorage.setItem(k, JSON.stringify(v));
-  const kalp = (x, y, n) => window.kalpEkran && window.kalpEkran(x, y, n);
+  const oku = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+  const yaz = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const kalp = (x, y, n) => { try { window.kalpEkran && window.kalpEkran(x, y, n); } catch (e) {} };
   const titre = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-  const kac = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const kac = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const merkez = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  const azHareket = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const LISTE = [
-    { id: "yarisma", gun: etiket("yarisma", "1 Ocak"), ikon: "💭", oyna: yarisma },
-    { id: "hafiza", gun: etiket("hafiza", "2 Ocak"), ikon: "🃏", oyna: hafiza },
-    { id: "yildiz", gun: etiket("yildiz", "3 Ocak"), ikon: "✨", oyna: yildiz },
-  ].filter((o) => O[o.id]);
+  // Oyunlar: icerik.js'te bloğu olanlar, tarih sırasıyla.
+  const OYUNLAR = { kalpler, yarisma, hafiza, yildiz };
+  const IKON = { kalpler: "💗", yarisma: "💭", hafiza: "🃏", yildiz: "✨" };
+  const LISTE = Object.keys(OYUNLAR).filter((id) => O[id])
+    .map((id) => ({ id, o: O[id], ikon: O[id].ikon || IKON[id], gun: O[id].etiket || ((C.yazilar || {}).gunEtiketleri || {})[id] || "", oyna: OYUNLAR[id] }))
+    .sort((a, b) => new Date(a.o.tarih) - new Date(b.o.tarih));
 
   // ── panel ──
-  const panel = $("oyunPanel"), ic = $("oyunIcerik");
-  function panelAc(baslik) {
-    ic.innerHTML = "";
+  // Her açılış yeni bir "oturum"dur; panel kapanınca ya da başka bir şey açılınca eski oyunun
+  // bekleyen işleri (zamanlayıcı, animasyon) kendiliğinden durur.
+  const panel = $("oyunPanel"), ic = $("oyunIcerik"), panelIc = panel.querySelector(".panel-ic");
+  let oturum = 0, acilisAni = 0, arkadanBasti = false;
+  function panelAc(baslik, tur) {
+    oturum++; acilisAni = performance.now();
+    ic.innerHTML = ""; ic.className = tur ? "oyun-" + tur : "";
     if (baslik) ic.append(el("h2", "panel-baslik", kac(baslik)));
     panel.classList.remove("gizli");
+    panelIc.scrollTop = 0;
     return ic;
   }
-  function panelKapat() { panel.classList.add("gizli"); window.OYUN.kapaninca && window.OYUN.kapaninca(); }
+  function oturumAc(baslik, tur) {
+    const p = panelAc(baslik, tur), no = oturum;
+    return { p, canli: () => no === oturum && !panel.classList.contains("gizli") };
+  }
+  function panelKapat() {
+    if (panel.classList.contains("gizli")) return;
+    oturum++; panel.classList.add("gizli");
+    window.OYUN.kapaninca && window.OYUN.kapaninca();
+  }
   $("oyunKapat").onclick = panelKapat;
-  panel.addEventListener("click", (e) => { if (e.target === panel) panelKapat(); });
+  // Boşluğa dokununca kapanır; ama çift dokunuşun ikinci yarısı ya da içeriden kaydırma kapatmaz.
+  panel.addEventListener("pointerdown", (e) => { arkadanBasti = e.target === panel; });
+  panel.addEventListener("click", (e) => { if (e.target === panel && arkadanBasti && performance.now() - acilisAni > 450) panelKapat(); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape") panelKapat(); });
+
+  // Panelin üstünde uçuşan küçük kalpler (hafif, sadece CSS)
+  function kutlama(adet = 22) {
+    if (azHareket) return;
+    const k = el("div", "kutlama");
+    for (let i = 0; i < adet; i++) {
+      const s = el("span", "", Math.random() < 0.25 ? "✦" : "♥");
+      s.style.cssText = `left:${(Math.random() * 100).toFixed(1)}%;--d:${(Math.random() * 0.7).toFixed(2)}s;--x:${((Math.random() - 0.5) * 120) | 0}px;--r:${((Math.random() - 0.5) * 80) | 0}deg;--s:${(0.7 + Math.random() * 0.9).toFixed(2)};--c:${Math.random() < 0.5 ? "#e8a0ad" : Math.random() < 0.5 ? "#f0d29a" : "#ff8fab"}`;
+      k.append(s);
+    }
+    document.body.append(k);
+    setTimeout(() => k.remove(), 3400);
+  }
+  const kalpYagmuru = () => { for (let i = 0; i < 6; i++) setTimeout(() => kalp(Math.random() * innerWidth, innerHeight * (0.3 + Math.random() * 0.4), 10), i * 160); };
 
   // ── günler ──
-  let simdiFn = () => Date.now();
   function gunleriCiz(simdi, kutu) {
-    simdiFn = simdi;
     const ciz = () => {
       kutu.innerHTML = "";
       const bitti = oku(BITTI);
-      LISTE.forEach((o) => {
-        const acik = new Date(O[o.id].tarih).getTime() <= simdi();
-        const b = el("button", "gun" + (acik ? "" : " kilit") + (bitti.includes(o.id) ? " tamam" : ""));
-        b.innerHTML = `<span class="gun-ikon">${acik ? (bitti.includes(o.id) ? "✓" : o.ikon) : "🔒"}</span><span class="gun-ad">${kac(o.gun)}</span>`;
+      LISTE.forEach((g) => {
+        const acik = new Date(g.o.tarih).getTime() <= simdi(), tamam = bitti.includes(g.id);
+        const b = el("button", "gun" + (acik ? "" : " kilit") + (tamam ? " tamam" : ""));
+        b.innerHTML = `<span class="gun-ikon">${acik ? (tamam ? "✓" : kac(g.ikon)) : "🔒"}</span><span class="gun-ad">${kac(g.gun)}</span>`;
         b.onclick = () => {
-          if (!acik) { kalp(b.getBoundingClientRect().x + 30, b.getBoundingClientRect().y, 4); window.notGoster && window.notGoster(Y("kilitliOyun", { gun: o.gun })); return; }
-          o.oyna(O[o.id], () => kazan(o.id, O[o.id].kupon));
+          if (!panel.classList.contains("gizli")) return;
+          if (!acik) { const [x, y] = merkez(b); kalp(x, y, 4); titre(10); window.notGoster && window.notGoster(Y("kilitliOyun", { gun: g.gun })); return; }
+          titre(8);
+          g.oyna(g.o, () => kazan(g.id));
         };
         kutu.append(b);
       });
-      if (oku(KUPON).length) { const k = el("button", "gun kupon-btn", `<span class="gun-ikon">🎟️</span><span class="gun-ad">${kac(Y("kuponlarButonu"))}</span>`); k.onclick = kuponlariGoster; kutu.append(k); }
+      if (oku(KUPON).length) {
+        const k = el("button", "gun kupon-btn", `<span class="gun-ikon">🎟️</span><span class="gun-ad">${kac(Y("kuponlarButonu"))}</span>`);
+        k.onclick = () => panel.classList.contains("gizli") && kuponlariGoster(); kutu.append(k);
+      }
     };
     ciz();
     window.OYUN.yenile = ciz;
@@ -60,149 +97,473 @@
   }
 
   // ── kupon ──
-  async function kazan(id, kupon) {
-    const b = oku(BITTI); if (!b.includes(id)) { b.push(id); yaz(BITTI, b); }
-    const k = oku(KUPON); if (kupon && !k.find((x) => x.id === id)) { k.push({ id, ...kupon }); yaz(KUPON, k); }
-    titre([30, 50, 30, 50, 90]);
-    for (let i = 0; i < 6; i++) setTimeout(() => kalp(Math.random() * innerWidth, innerHeight * (0.3 + Math.random() * 0.4), 10), i * 160);
-    await bekle(700);
-    if (kupon) {
-      const p = panelAc();
-      p.append(el("p", "kazandin", kac(Y("kuponKazandin"))));
-      p.append(kuponKart(kupon, true));
-      p.append(el("p", "panel-alt", kac(Y("kuponKaydedildi"))));
-      const t = el("button", "ince-btn altin", kac(Y("kuponTamam"))); t.onclick = panelKapat; p.append(t);
-    }
+  const oyunBul = (id) => LISTE.find((g) => g.id === id);
+  async function kazan(id) {
+    const g = oyunBul(id); if (!g) return;
+    const kupon = g.o.kupon;
+    const ilk = !oku(BITTI).includes(id);
+    if (ilk) { const b = oku(BITTI); b.push(id); yaz(BITTI, b); }
+    if (kupon && !oku(KUPON).find((x) => x.id === id)) { const k = oku(KUPON); k.push({ id, ...kupon }); yaz(KUPON, k); }
     window.OYUN.yenile && window.OYUN.yenile();
+    const no = Math.max(1, oku(KUPON).findIndex((x) => x.id === id) + 1);
+    if (!kupon) return panelKapat();
+
+    if (!ilk) {
+      // Tekrar oynandı: kupon zaten var, yenisi verilmez.
+      const S = oturumAc(null, "kupon");
+      S.p.append(el("p", "kazandin kucuk", kac(Y("kuponZaten"))));
+      const k = kuponKart(kupon, no); k.classList.add("damgali", "sabit"); S.p.append(k);
+      const btn = el("div", "btn-sira");
+      const tekrar = el("button", "ince-btn", kac(Y("tekrarOyna"))); tekrar.onclick = () => g.oyna(g.o, () => kazan(id));
+      const tamam = el("button", "ince-btn altin", kac(Y("kuponTamam"))); tamam.onclick = panelKapat;
+      btn.append(tekrar, tamam); S.p.append(btn);
+      return;
+    }
+
+    const S = oturumAc(null, "kupon");
+    S.p.append(el("p", "kazandin", kac(Y("kuponKazandin"))));
+    const sahne = el("div", "bilet-sahne"); S.p.append(sahne);
+    const kart = kuponKart(kupon, no); sahne.append(kart);
+    const sargi = el("button", "sargi");
+    sargi.setAttribute("aria-label", Y("kuponAcIpucu"));
+    sargi.innerHTML = `<span class="yari sol"></span><span class="yari sag"></span><span class="sargi-muhur">♥</span><em>${kac(Y("kuponAcIpucu"))}</em>`;
+    const [solK, sagK] = yirtikKenar();
+    sargi.querySelector(".sol").style.clipPath = solK; sargi.querySelector(".sag").style.clipPath = sagK;
+    sahne.append(sargi);
+    const alt = el("p", "panel-alt sonra", kac(Y("kuponKaydedildi"))); S.p.append(alt);
+    const t = el("button", "ince-btn altin sonra", kac(Y("kuponTamam"))); t.onclick = panelKapat; S.p.append(t);
+    kutlama(16); kalpYagmuru(); titre([30, 50, 30]);
+
+    let acildi = false;
+    sargi.onclick = async () => {
+      if (acildi) return; acildi = true;
+      sargi.classList.add("yirt"); titre(20);
+      await bekle(520); if (!S.canli()) return;
+      kart.classList.add("damgali");
+      await bekle(330); if (!S.canli()) return;
+      titre([45, 30, 20]);
+      const [x, y] = merkez(kart); kalp(x, y, 16); kutlama(24);
+      await bekle(500); if (!S.canli()) return;
+      sargi.remove();
+      alt.classList.add("gor"); t.classList.add("gor");
+    };
   }
-  function kuponKart(k, yeni) {
-    const d = el("div", "kupon" + (yeni ? " yeni" : ""));
-    d.innerHTML = `<div class="kupon-ikon">${kac(k.ikon || "♥")}</div><div class="kupon-yazi"><b>${kac(k.baslik)}</b><span>${kac(k.alt || "")}</span></div><div class="kupon-damga">${kac(Y("kuponDamga"))}</div>`;
+  // Ortadan zikzak yırtılan sargı için iki yarının kesim çizgileri
+  function yirtikKenar() {
+    const adim = 9, d = [];
+    for (let i = 0; i <= adim; i++) d.push([i % 2 ? 46 : 54, (i / adim) * 100]);
+    const kenar = d.map(([x, y]) => `${x}% ${y.toFixed(1)}%`);
+    return [`polygon(0 0, ${kenar.join(", ")}, 0 100%)`, `polygon(100% 0, ${kenar.join(", ")}, 100% 100%)`];
+  }
+  function kuponKart(k, no) {
+    const d = el("div", "kupon");
+    d.innerHTML =
+      `<div class="kupon-ikon">${kac(k.ikon || "♥")}</div>` +
+      `<div class="kupon-yazi"><b>${kac(k.baslik)}</b><span>${kac(k.alt || "")}</span></div>` +
+      `<div class="kupon-kocan"><small>${kac(Y("kuponDamga"))}</small><i>${kac(Y("kuponNo", { no }))}</i></div>` +
+      `<div class="kupon-muhur"><span>${kac(Y("kuponMuhur"))}</span></div>`;
     return d;
   }
   function kuponlariGoster() {
-    const p = panelAc(Y("kuponlarBaslik"));
+    const S = oturumAc(Y("kuponlarBaslik"), "kuponlar");
     const k = oku(KUPON);
-    if (!k.length) p.append(el("p", "panel-alt", kac(Y("kuponYok"))));
-    k.forEach((x) => p.append(kuponKart(x)));
-    p.append(el("p", "panel-alt", kac(Y("kuponKullan"))));
+    if (!k.length) S.p.append(el("p", "panel-alt", kac(Y("kuponYok"))));
+    const liste = el("div", "kupon-liste"); S.p.append(liste);
+    k.forEach((x, i) => { const c = kuponKart(x, i + 1); c.classList.add("damgali", "sabit"); c.style.setProperty("--i", i); liste.append(c); });
+    if (k.length) S.p.append(el("p", "panel-alt", kac(Y("kuponKullan"))));
+  }
+  function kuponButonu(S, bitir) {
+    const b = el("button", "ince-btn altin parla", kac(Y("kuponunuAl")));
+    let basti = false;
+    b.onclick = () => { if (basti || !S.canli()) return; basti = true; bitir(); };
+    return b;
   }
 
   // ── 1) bilgi yarışması ──
   async function yarisma(o, bitir) {
-    const p = panelAc(o.baslik);
-    const govde = el("div", "yarisma"); p.append(govde);
+    const S = oturumAc(o.baslik, "yarisma");
+    const govde = el("div", "yarisma"); S.p.append(govde);
+    const ilerleme = el("div", "ilerleme"); govde.append(ilerleme);
+    const noktalar = o.sorular.map(() => ilerleme.appendChild(el("span")));
+    const sahne = el("div", "soru-sahne"); govde.append(sahne);
+    let ilkSeferde = 0, sonYanlis = -1;
+
     for (let i = 0; i < o.sorular.length; i++) {
       const s = o.sorular[i];
-      govde.innerHTML = "";
-      const ilerleme = el("div", "ilerleme"); o.sorular.forEach((_, j) => ilerleme.append(el("span", j < i ? "dolu" : j === i ? "simdi" : "")));
-      govde.append(ilerleme);
-      govde.append(el("p", "soru", kac(s.soru)));
-      const sec = el("div", "secenekler"); govde.append(sec);
-      const tepki = el("p", "tepki"); govde.append(tepki);
+      noktalar.forEach((n, j) => (n.className = j < i ? "dolu" : j === i ? "simdi" : ""));
+      const kutu = el("div", "soru-kutu"); sahne.append(kutu);
+      kutu.append(el("p", "soru", kac(s.soru)));
+      const sec = el("div", "secenekler"); kutu.append(sec);
+      const tepki = el("p", "tepki"); kutu.append(tepki);
+      const devamBtn = el("button", "ince-btn altin devam sonra", kac(Y(i === o.sorular.length - 1 ? "yarismaSonucuGor" : "yarismaSiradaki")));
+      kutu.append(devamBtn);
+      let yanlisVar = false, cozuldu = false;
       await new Promise((devam) => {
         s.secenekler.forEach((t, j) => {
-          const b = el("button", "secenek", kac(t));
-          b.onclick = async (e) => {
+          const b = el("button", "secenek", kac(t)); b.style.setProperty("--i", j);
+          b.onclick = () => {
+            if (cozuldu || b.disabled) return;
+            const [x, y] = merkez(b);
             if (j === s.dogru) {
-              b.classList.add("dogru"); kalp(e.clientX, e.clientY, 14); titre(25);
-              sec.querySelectorAll("button").forEach((x) => (x.disabled = true));
-              tepki.textContent = s.not || Y("yarismaDogruVarsayilan"); tepki.className = "tepki gor";
-              await bekle(2400); devam();
+              cozuldu = true; if (!yanlisVar) ilkSeferde++;
+              b.classList.add("dogru"); kalp(x, y, 14); titre(25);
+              sec.querySelectorAll("button").forEach((x) => { x.disabled = true; if (x !== b) x.classList.add("solgun"); });
+              tepki.textContent = s.not || Y("yarismaDogruVarsayilan"); tepki.className = "tepki gor dogru-tepki";
+              setTimeout(() => devamBtn.classList.add("gor"), 650);
+              devamBtn.onclick = () => { devamBtn.onclick = null; titre(8); devam(); };
             } else {
+              yanlisVar = true;
               b.classList.add("yanlis"); b.disabled = true; titre([15, 30, 15]);
-              tepki.textContent = o.yanlis[(Math.random() * o.yanlis.length) | 0]; tepki.className = "tepki gor sallan";
-              setTimeout(() => tepki.classList.remove("sallan"), 500);
+              let k; do { k = (Math.random() * o.yanlis.length) | 0; } while (o.yanlis.length > 1 && k === sonYanlis);
+              sonYanlis = k;
+              tepki.textContent = o.yanlis[k]; tepki.className = "tepki gor";
+              void tepki.offsetWidth; tepki.classList.add("sallan");
             }
           };
           sec.append(b);
         });
       });
+      if (!S.canli()) return;
+      kutu.classList.add("cik");
+      await bekle(azHareket ? 0 : 320); if (!S.canli()) return;
+      kutu.remove();
     }
-    bitir();
+
+    // sonuç ekranı
+    noktalar.forEach((n) => (n.className = "dolu"));
+    const top = o.sorular.length, oran = top ? ilkSeferde / top : 1;
+    const satir = (o.sonuclar || []).slice().sort((a, b) => b.oran - a.oran).find((x) => oran >= x.oran);
+    const son = el("div", "soru-kutu sonuc");
+    son.innerHTML =
+      `<div class="skor"><b>${kac(Y("yarismaSkor", { dogru: ilkSeferde, toplam: top }))}</b><small>${kac(Y("yarismaSkorAlt"))}</small></div>` +
+      `<div class="skor-kalpler">${o.sorular.map((_, j) => `<span style="--i:${j}">${j < ilkSeferde ? "♥" : "♡"}</span>`).join("")}</div>` +
+      `<p class="tepki gor sonuc-yazi">${kac(satir ? satir.yazi : "")}</p>`;
+    son.append(kuponButonu(S, bitir));
+    sahne.append(son);
+    kutlama(18); titre([20, 40, 20]);
+    const [x, y] = merkez(son); kalp(x, y, 18);
   }
 
   // ── 2) hafıza ──
   function hafiza(o, bitir) {
-    const p = panelAc(o.baslik);
-    const bilgi = el("p", "panel-alt", kac(Y("hafizaBaslangic"))); p.append(bilgi);
-    const izgara = el("div", "hafiza"); p.append(izgara);
-    const kartlar = [...o.fotolar, ...o.fotolar].map((f, i) => ({ f, i })).sort(() => Math.random() - 0.5);
-    let acik = [], bulunan = 0, hamle = 0, kilit = false;
-    kartlar.forEach((k) => {
+    const S = oturumAc(o.baslik, "hafiza");
+    const bilgi = el("div", "hafiza-bilgi");
+    bilgi.innerHTML = `<span class="hamle"></span><span class="cift"></span>`;
+    S.p.append(bilgi);
+    const ipucu = el("p", "panel-alt", kac(Y("hafizaBaslangic"))); S.p.append(ipucu);
+    const izgara = el("div", "hafiza"); S.p.append(izgara);
+    const sonuc = el("div", "hafiza-sonuc"); S.p.append(sonuc);
+    const top = o.fotolar.length;
+    // Fisher–Yates ile adil karıştırma
+    const kartlar = [...o.fotolar.keys(), ...o.fotolar.keys()];
+    for (let i = kartlar.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [kartlar[i], kartlar[j]] = [kartlar[j], kartlar[i]]; }
+    let acik = [], bulunan = 0, hamle = 0, kapatZaman = null, bitti = false;
+    const yaziGuncelle = () => {
+      bilgi.querySelector(".hamle").textContent = Y("hafizaHamle", { hamle });
+      bilgi.querySelector(".cift").textContent = Y("hafizaCift", { bulunan, toplam: top });
+    };
+    yaziGuncelle();
+    // Eşleşmeyen iki kart açıkken üçüncüye dokunulursa beklemeden kapanır, oyun akıcı kalır.
+    const eslesmeyenleriKapat = () => {
+      clearTimeout(kapatZaman); kapatZaman = null;
+      acik.forEach(({ d }) => d.classList.remove("acik", "hayir"));
+      acik = [];
+    };
+    kartlar.forEach((foto, n) => {
       const d = el("button", "hkart");
-      d.innerHTML = `<div class="hkart-ic"><div class="hkart-arka">♥</div><div class="hkart-on"><img alt="" src="${kac(k.f)}"></div></div>`;
-      d.onclick = async (e) => {
-        if (kilit || d.classList.contains("acik")) return;
-        d.classList.add("acik"); acik.push({ d, k }); titre(8);
+      d.style.setProperty("--i", n);
+      d.innerHTML = `<div class="hkart-ic"><div class="hkart-arka"><span>♥</span></div><div class="hkart-on"><img alt="" draggable="false" src="${kac(o.fotolar[foto])}"></div></div>`;
+      d.onclick = () => {
+        if (bitti || !S.canli()) return;
+        if (acik.length === 2) eslesmeyenleriKapat();
+        if (d.classList.contains("acik")) return;
+        d.classList.add("acik"); acik.push({ d, foto }); titre(8);
         if (acik.length < 2) return;
-        hamle++; bilgi.textContent = Y("hafizaHamle", { hamle });
-        const [a, b] = acik; acik = [];
-        if (a.k.f === b.k.f) {
-          a.d.classList.add("bulundu"); b.d.classList.add("bulundu"); kalp(e.clientX, e.clientY, 12); titre(25);
-          if (++bulunan === o.fotolar.length) { bilgi.textContent = Y("hafizaBitti", { hamle }); await bekle(1600); bitir(); }
-        } else { kilit = true; await bekle(850); a.d.classList.remove("acik"); b.d.classList.remove("acik"); kilit = false; }
+        hamle++; yaziGuncelle();
+        const [a, b] = acik;
+        if (a.foto === b.foto) {
+          acik = [];
+          bulunan++; yaziGuncelle();
+          setTimeout(() => { a.d.classList.add("bulundu"); b.d.classList.add("bulundu"); }, 380);
+          const [x, y] = merkez(d); kalp(x, y, 12); titre(25);
+          if (bulunan === top) bitir2();
+        } else {
+          setTimeout(() => { a.d.classList.add("hayir"); b.d.classList.add("hayir"); }, 450);
+          kapatZaman = setTimeout(() => { if (S.canli()) eslesmeyenleriKapat(); }, 1250);
+        }
       };
       izgara.append(d);
     });
+    async function bitir2() {
+      bitti = true;
+      await bekle(900); if (!S.canli()) return;
+      izgara.classList.add("dalga"); titre([20, 40, 20]); kutlama(18);
+      ipucu.remove();
+      sonuc.append(el("p", "tepki gor", kac(Y("hafizaBitti", { hamle }))));
+      sonuc.append(kuponButonu(S, bitir));
+      sonuc.classList.add("gor");
+      requestAnimationFrame(() => sonuc.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+    }
   }
 
   // ── 3) yıldızları birleştir ──
   function yildiz(o, bitir) {
-    const p = panelAc(o.baslik);
-    const bilgi = el("p", "panel-alt", kac(Y("yildizBaslangic"))); p.append(bilgi);
-    const cv = el("canvas", "yildiz-tuval"); p.append(cv);
-    const mesaj = el("p", "yildiz-mesaj"); p.append(mesaj);
-    const n = 14, noktalar = [];
-    for (let i = 0; i < n; i++) {
-      const t = (i / n) * Math.PI * 2 + Math.PI;
-      noktalar.push({ x: (16 * Math.pow(Math.sin(t), 3)) / 17, y: -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17 });
+    const S = oturumAc(o.baslik, "yildiz");
+    const bilgi = el("p", "panel-alt", kac(Y("yildizBaslangic"))); S.p.append(bilgi);
+    const kutu = el("div", "yildiz-kutu"); S.p.append(kutu);
+    const cv = el("canvas", "yildiz-tuval"); kutu.append(cv);
+    const mesaj = el("p", "yildiz-mesaj"); S.p.append(mesaj);
+    const altKutu = el("div", "yildiz-alt"); S.p.append(altKutu);
+
+    // Kalp eğrisi üzerinde eşit aralıklı yıldızlar (yakın yıldızlar birbirine karışmasın)
+    const n = Math.max(6, Math.min(30, o.yildizSayisi || 14));
+    const egri = (t) => ({ x: (16 * Math.pow(Math.sin(t), 3)) / 17, y: -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17 });
+    const ornek = [], uz = [0];
+    for (let i = 0; i <= 600; i++) ornek.push(egri((i / 600) * Math.PI * 2));
+    for (let i = 1; i < ornek.length; i++) uz.push(uz[i - 1] + Math.hypot(ornek[i].x - ornek[i - 1].x, ornek[i].y - ornek[i - 1].y));
+    const noktalar = [];
+    for (let k = 0, j = 0; k < n; k++) {
+      const hedef = (k / n) * uz[uz.length - 1];
+      while (uz[j + 1] < hedef) j++;
+      noktalar.push({ x: ornek[j].x + (Math.random() - 0.5) * 0.03, y: ornek[j].y + (Math.random() - 0.5) * 0.03 });
     }
-    noktalar.forEach((q) => { q.x += (Math.random() - 0.5) * 0.07; q.y += (Math.random() - 0.5) * 0.07; });
-    let sira = 0, bitti = false, t0 = performance.now(), W = 0, H = 0, dpr = Math.min(devicePixelRatio || 1, 2);
+    const baglanti = []; // her yıldızın bağlandığı an (animasyon için)
+    let sira = 0, bittiAn = 0, W = 0, H = 0, dpr = Math.min(devicePixelRatio || 1, 2), ipucuAn = -9, basili = false;
     const ctx = cv.getContext("2d");
-    const ekr = (q) => ({ x: W / 2 + q.x * W * 0.4, y: H * 0.47 + q.y * H * 0.4 });
-    function boyut() { W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    const ekr = (q) => ({ x: W / 2 + q.x * W * 0.4, y: H * 0.49 + q.y * H * 0.4 });
+    const yaricap = () => Math.max(26, Math.min(W, H) * 0.1);
+    function boyut() {
+      const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+      W = w; H = h; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
     boyut();
-    const arka = Array.from({ length: 60 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.2 + 0.3, f: Math.random() * 6 }));
+    const ro = window.ResizeObserver ? new ResizeObserver(boyut) : null;
+    ro ? ro.observe(cv) : addEventListener("resize", boyut);
+
+    // Parıltı bir kez çizilip tekrar kullanılır (her karede gradyan yaratmaktan ucuz)
+    const sprite = document.createElement("canvas"); sprite.width = sprite.height = 64;
+    { const g = sprite.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      r.addColorStop(0, "rgba(255,248,230,1)"); r.addColorStop(0.18, "rgba(255,232,190,.9)"); r.addColorStop(0.45, "rgba(240,190,150,.25)"); r.addColorStop(1, "rgba(240,190,150,0)");
+      g.fillStyle = r; g.fillRect(0, 0, 64, 64); }
+    const arka = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.1 + 0.3, f: Math.random() * 6, h: 0.6 + Math.random() * 1.6 }));
+    const kivilcim = [];
+    let kayan = null, sonraKayan = 2 + Math.random() * 3;
+    const t0 = performance.now();
+    const kolay = (k) => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3);
+
+    function kalpYolu() {
+      ctx.beginPath();
+      noktalar.forEach((q, i) => { const a = ekr(q); i ? ctx.lineTo(a.x, a.y) : ctx.moveTo(a.x, a.y); });
+      ctx.closePath();
+    }
     function ciz(now) {
-      if (panel.classList.contains("gizli") || !cv.isConnected) return;
+      if (!S.canli() || !cv.isConnected) { ro && ro.disconnect(); return; }
+      requestAnimationFrame(ciz);
+      if (!W) return boyut();
       const t = (now - t0) / 1000;
       ctx.clearRect(0, 0, W, H);
-      arka.forEach((s) => { ctx.globalAlpha = 0.3 + 0.4 * Math.abs(Math.sin(t + s.f)); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, 7); ctx.fill(); });
+      // arka plan yıldızları
+      ctx.fillStyle = "#fff";
+      arka.forEach((s) => { ctx.globalAlpha = 0.25 + 0.45 * Math.abs(Math.sin(t * s.h * 0.6 + s.f)); ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, 6.3); ctx.fill(); });
+      // kayan yıldız
+      if (!kayan && t > sonraKayan) kayan = { t, x: Math.random() * W * 0.6 + W * 0.3, y: Math.random() * H * 0.3, dx: -(W * 0.6), dy: H * 0.35 };
+      if (kayan) {
+        const k = (t - kayan.t) / 0.9;
+        if (k > 1) { kayan = null; sonraKayan = t + 4 + Math.random() * 5; }
+        else {
+          const x = kayan.x + kayan.dx * k, y = kayan.y + kayan.dy * k, g = ctx.createLinearGradient(x, y, x - kayan.dx * 0.18, y - kayan.dy * 0.18);
+          g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.globalAlpha = Math.sin(k * Math.PI); ctx.strokeStyle = g; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - kayan.dx * 0.18, y - kayan.dy * 0.18); ctx.stroke();
+        }
+      }
       ctx.globalAlpha = 1;
-      ctx.strokeStyle = "rgba(240,210,154,.9)"; ctx.lineWidth = 2; ctx.shadowColor = "#f0d29a"; ctx.shadowBlur = 12;
-      ctx.beginPath();
-      for (let i = 0; i < Math.min(sira, n); i++) { const a = ekr(noktalar[i]); i ? ctx.lineTo(a.x, a.y) : ctx.moveTo(a.x, a.y); }
-      if (bitti) ctx.closePath();
-      ctx.stroke();
-      if (bitti) { ctx.fillStyle = `rgba(232,120,150,${Math.min(0.35, (t - bitti) * 0.2)})`; ctx.fill(); }
-      ctx.shadowBlur = 0;
+      // bittiyse kalbin içi dolar ve atar
+      if (bittiAn) {
+        const k = (now - bittiAn) / 1000, atis = 1 + 0.035 * Math.max(0, Math.sin(k * 5.2)) * Math.min(1, k / 1.5);
+        ctx.save(); ctx.translate(W / 2, H * 0.49); ctx.scale(atis, atis); ctx.translate(-W / 2, -H * 0.49);
+        kalpYolu();
+        const g = ctx.createRadialGradient(W / 2, H * 0.42, 0, W / 2, H * 0.49, W * 0.45);
+        const a = Math.min(1, Math.max(0, k - 0.3) * 0.8);
+        g.addColorStop(0, `rgba(255,170,190,${0.55 * a})`); g.addColorStop(1, `rgba(200,70,110,${0.22 * a})`);
+        ctx.fillStyle = g; ctx.fill();
+        ctx.restore();
+      }
+      // çizgiler: önce geniş yumuşak hale, sonra ince parlak çizgi
+      const parca = [];
+      for (let i = 1; i < sira; i++) parca.push([noktalar[i - 1], noktalar[i], baglanti[i]]);
+      if (bittiAn) parca.push([noktalar[n - 1], noktalar[0], bittiAn]);
+      for (const [gen, renk] of [[7, "rgba(240,210,154,.16)"], [2, "rgba(255,236,200,.95)"]]) {
+        ctx.lineWidth = gen; ctx.strokeStyle = renk; ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.beginPath();
+        parca.forEach(([p, q, an]) => {
+          const k = kolay((now - an) / 260), a = ekr(p), b = ekr(q);
+          ctx.moveTo(a.x, a.y); ctx.lineTo(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k);
+        });
+        ctx.stroke();
+      }
+      // yıldızlar
+      const R = yaricap();
       noktalar.forEach((q, i) => {
-        const a = ekr(q), hedef = i === sira % n && !bitti;
-        const r = hedef ? 7 + Math.sin(t * 5) * 2.5 : i < sira ? 5 : 3.5;
-        const g = ctx.createRadialGradient(a.x, a.y, 0, a.x, a.y, r * 3.2);
-        g.addColorStop(0, i < sira || hedef ? "rgba(255,240,210,1)" : "rgba(255,255,255,.75)"); g.addColorStop(1, "rgba(255,220,180,0)");
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(a.x, a.y, r * 3.2, 0, 7); ctx.fill();
+        const a = ekr(q), hedef = i === sira && !bittiAn, bagli = i < sira || bittiAn;
+        let r = bagli ? 15 : 11;
+        if (hedef) r = 17 + Math.sin(t * 5) * 3;
+        if (bagli && baglanti[i]) r += 10 * Math.max(0, 1 - (now - baglanti[i]) / 350);
+        if (bittiAn) r += 3 * Math.max(0, Math.sin((now - bittiAn) / 1000 * 3 - i * 0.45));
+        ctx.globalAlpha = bagli || hedef ? 1 : 0.55 + 0.25 * Math.sin(t * 2 + i);
+        ctx.drawImage(sprite, a.x - r, a.y - r, r * 2, r * 2);
+        if (hedef) {
+          const k = (t % 1.4) / 1.4, uyar = Math.max(0, 1 - (t - ipucuAn) / 1.2);
+          ctx.globalAlpha = (1 - k) * 0.7 + uyar * 0.3; ctx.strokeStyle = "#f0d29a"; ctx.lineWidth = 1.5 + uyar * 1.5;
+          ctx.beginPath(); ctx.arc(a.x, a.y, 8 + k * R * 0.9, 0, 6.3); ctx.stroke();
+        }
       });
-      requestAnimationFrame(ciz);
+      ctx.globalAlpha = 1;
+      // kıvılcımlar
+      for (let i = kivilcim.length - 1; i >= 0; i--) {
+        const s = kivilcim[i], k = (now - s.an) / s.omur;
+        if (k >= 1) { kivilcim.splice(i, 1); continue; }
+        ctx.globalAlpha = 1 - k;
+        const r = s.r * (1 - k * 0.5);
+        ctx.drawImage(sprite, s.x + s.vx * k - r, s.y + s.vy * k + 20 * k * k - r, r * 2, r * 2);
+      }
+      ctx.globalAlpha = 1;
     }
     requestAnimationFrame(ciz);
-    cv.addEventListener("pointerdown", async (e) => {
-      if (bitti) return;
-      const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-      const hedef = ekr(noktalar[sira % n]);
-      if (Math.hypot(hedef.x - x, hedef.y - y) > 34) { titre(10); return; }
-      sira++; titre(12); kalp(e.clientX, e.clientY, 5);
-      if (sira === n) {
-        sira = n + 1; bitti = (performance.now() - t0) / 1000;
-        bilgi.textContent = "";
-        mesaj.textContent = o.mesaj; mesaj.classList.add("gor");
-        kalp(r.left + W / 2, r.top + H / 2, 30);
-        await bekle(4200); bitir();
+    cv._noktalar = () => noktalar.map(ekr); // otomatik test için
+
+    const kivilcimAt = (x, y, adet, guc) => {
+      const an = performance.now();
+      for (let i = 0; i < adet; i++) { const a = Math.random() * 6.3, h = guc * (0.4 + Math.random() * 0.6); kivilcim.push({ x, y, vx: Math.cos(a) * h, vy: Math.sin(a) * h, r: 3 + Math.random() * 4, an, omur: 500 + Math.random() * 500 }); }
+    };
+    function dene(e, dokunus) {
+      if (bittiAn || !W) return;
+      const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * (W / r.width), y = (e.clientY - r.top) * (H / r.height);
+      const h = ekr(noktalar[sira]);
+      if (Math.hypot(h.x - x, h.y - y) > yaricap()) {
+        if (dokunus) { titre(8); ipucuAn = (performance.now() - t0) / 1000; }
+        return;
       }
-    });
+      baglanti[sira] = performance.now(); sira++;
+      titre(12); kivilcimAt(h.x, h.y, 6, 26);
+      if (sira === 1) bilgi.textContent = Y("yildizDevam");
+      if (sira === n) tamamla();
+    }
+    cv.addEventListener("pointerdown", (e) => { e.preventDefault(); basili = true; try { cv.setPointerCapture(e.pointerId); } catch (_) {} dene(e, true); });
+    cv.addEventListener("pointermove", (e) => { if (basili) dene(e, false); });
+    const birak = () => { basili = false; };
+    cv.addEventListener("pointerup", birak); cv.addEventListener("pointercancel", birak);
+
+    async function tamamla() {
+      bittiAn = performance.now() + 120; basili = false;
+      bilgi.classList.add("sonuk");
+      await bekle(420); if (!S.canli()) return;
+      titre([30, 60, 30, 60, 90]);
+      noktalar.forEach((q, i) => setTimeout(() => { if (S.canli()) { const a = ekr(q); kivilcimAt(a.x, a.y, 4, 34); } }, i * 45));
+      const r = cv.getBoundingClientRect(); kalp(r.left + r.width / 2, r.top + r.height * 0.45, 30);
+      await bekle(900); if (!S.canli()) return;
+      // mesaj kelime kelime belirir
+      const kelimeler = String(o.mesaj || "").split(/\s+/).filter(Boolean);
+      mesaj.innerHTML = kelimeler.map((k, i) => `<span style="--i:${i}">${kac(k)}</span>`).join(" ");
+      mesaj.classList.add("gor");
+      kutlama(20);
+      await bekle(Math.min(4000, 600 + kelimeler.length * 140)); if (!S.canli()) return;
+      altKutu.append(kuponButonu(S, bitir));
+      altKutu.classList.add("gor");
+      requestAnimationFrame(() => altKutu.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+    }
   }
 
-  window.OYUN = { gunleriCiz, kuponlariGoster, panelAc, kuponSayisi: () => oku(KUPON).length };
+  // ── (ek) kalpleri yakala ── düşen kalplere dokun; kaçanlar sorun değil, süre yok.
+  function kalpler(o, bitir) {
+    const S = oturumAc(o.baslik, "kalpler");
+    const bilgi = el("p", "panel-alt", kac(o.ipucu)); S.p.append(bilgi);
+    const sayac = el("div", "kalp-ilerleme", `<i></i><span></span>`); S.p.append(sayac);
+    const cv = el("canvas", "kalp-tuval"); S.p.append(cv);
+    const sonuc = el("div", "hafiza-sonuc"); S.p.append(sonuc);
+    const hedef = Math.max(3, o.hedef || 15);
+    let tutulan = 0, W = 0, H = 0, dpr = Math.min(devicePixelRatio || 1, 2), bitti = false, son = performance.now(), dogum = 0.4;
+    const ctx = cv.getContext("2d");
+    const guncelle = () => {
+      sayac.querySelector("span").textContent = sablon(o.sayac, { n: tutulan, hedef });
+      sayac.querySelector("i").style.transform = `scaleX(${tutulan / hedef})`;
+    };
+    guncelle();
+    function boyut() { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; W = w; H = h; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    boyut();
+    const ro = window.ResizeObserver ? new ResizeObserver(boyut) : null;
+    ro ? ro.observe(cv) : addEventListener("resize", boyut);
+    // kalp çizimleri önceden hazırlanır
+    const kalpResmi = (renk1, renk2) => {
+      const c = document.createElement("canvas"); c.width = c.height = 96; const g = c.getContext("2d");
+      g.translate(48, 52); g.scale(2.6, 2.6);
+      g.beginPath(); g.moveTo(0, 12); g.bezierCurveTo(-16, 1, -14, -13, -6, -13); g.bezierCurveTo(-2, -13, 0, -10, 0, -8);
+      g.bezierCurveTo(0, -10, 2, -13, 6, -13); g.bezierCurveTo(14, -13, 16, 1, 0, 12); g.closePath();
+      const gr = g.createLinearGradient(0, -13, 0, 12); gr.addColorStop(0, renk1); gr.addColorStop(1, renk2);
+      g.fillStyle = gr; g.fill();
+      g.fillStyle = "rgba(255,255,255,.45)"; g.beginPath(); g.ellipse(-6, -7, 3, 1.8, -0.6, 0, 6.3); g.fill();
+      return c;
+    };
+    const resimler = [kalpResmi("#ffb3c4", "#d94f74"), kalpResmi("#ffd0da", "#e8788f"), kalpResmi("#ffe7b8", "#e6a85a")];
+    const dusen = [], patlama = [];
+    function yeni() {
+      const b = Math.min(W, H) * (0.11 + Math.random() * 0.05);
+      dusen.push({ x: b / 2 + Math.random() * (W - b), y: -b, b, v: H * (0.16 + Math.random() * 0.1 + tutulan * 0.004), f: Math.random() * 6, s: 0.6 + Math.random() * 0.8, r: resimler[(Math.random() * resimler.length) | 0] });
+    }
+    function ciz(now) {
+      if (!S.canli() || !cv.isConnected) { ro && ro.disconnect(); return; }
+      requestAnimationFrame(ciz);
+      const dt = Math.min(0.05, (now - son) / 1000); son = now;
+      if (!W) return boyut();
+      if (!bitti && (dogum -= dt) <= 0) { yeni(); dogum = 0.55 + Math.random() * 0.5; }
+      ctx.clearRect(0, 0, W, H);
+      for (let i = dusen.length - 1; i >= 0; i--) {
+        const k = dusen[i];
+        k.y += (bitti ? -k.v * 2.2 : k.v) * dt; k.f += dt * k.s * 2;
+        const x = k.x + Math.sin(k.f) * k.b * 0.35;
+        if (k.y > H + k.b || k.y < -k.b * 2) { dusen.splice(i, 1); continue; }
+        const alt = Math.max(0, Math.min(1, (H - k.y) / (H * 0.15)));
+        ctx.globalAlpha = bitti ? 0.8 : alt;
+        ctx.save(); ctx.translate(x, k.y); ctx.rotate(Math.sin(k.f * 0.8) * 0.25);
+        ctx.drawImage(k.r, -k.b / 2, -k.b / 2, k.b, k.b); ctx.restore();
+        k.cx = x;
+      }
+      for (let i = patlama.length - 1; i >= 0; i--) {
+        const p = patlama[i], k = (now - p.an) / 600;
+        if (k >= 1) { patlama.splice(i, 1); continue; }
+        ctx.globalAlpha = 1 - k; ctx.strokeStyle = "#ffd6df"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.b * (0.3 + k * 0.9), 0, 6.3); ctx.stroke();
+        ctx.fillStyle = "#f0d29a"; ctx.font = `italic ${Math.round(p.b * 0.4)}px Georgia, serif`; ctx.textAlign = "center";
+        ctx.fillText("+1", p.x, p.y - p.b * 0.4 - k * 26);
+      }
+      ctx.globalAlpha = 1;
+    }
+    requestAnimationFrame(ciz);
+    cv._kalpler = () => dusen.map((k) => ({ x: k.cx ?? k.x, y: k.y })); // otomatik test için
+    cv.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (bitti || !W) return;
+      const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * (W / r.width), y = (e.clientY - r.top) * (H / r.height);
+      let en = -1, ed = Infinity;
+      dusen.forEach((k, i) => { const d = Math.hypot((k.cx ?? k.x) - x, k.y - y); if (d < ed) { ed = d; en = i; } });
+      if (en < 0 || ed > Math.max(30, dusen[en].b * 0.75)) return;
+      const k = dusen.splice(en, 1)[0];
+      patlama.push({ x: k.cx ?? k.x, y: k.y, b: k.b, an: performance.now() });
+      tutulan++; guncelle(); titre(12); kalp(e.clientX, e.clientY, 4);
+      sayac.classList.remove("pit"); void sayac.offsetWidth; sayac.classList.add("pit");
+      if (tutulan >= hedef) tamam();
+    });
+    async function tamam() {
+      bitti = true; titre([30, 50, 30, 50, 90]); kutlama(22);
+      const r = cv.getBoundingClientRect(); kalp(r.left + r.width / 2, r.top + r.height / 2, 24);
+      await bekle(700); if (!S.canli()) return;
+      bilgi.remove();
+      sonuc.append(el("p", "tepki gor", kac(o.bitti)));
+      sonuc.append(kuponButonu(S, bitir));
+      sonuc.classList.add("gor");
+      requestAnimationFrame(() => sonuc.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+    }
+  }
+
+  window.OYUN = { gunleriCiz, kuponlariGoster, panelAc, panelKapat, kuponSayisi: () => oku(KUPON).length };
 })();
