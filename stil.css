@@ -286,10 +286,10 @@ html.duz .duz-ipuclari{display:flex;gap:14px;justify-content:center;margin:2vh 0
 .duz-anilar{justify-content:flex-start;overflow-y:auto;touch-action:pan-y;pointer-events:auto}
 .duz-anilar.gizli{pointer-events:none}
 .duz-liste{display:flex;flex-direction:column;align-items:center;gap:34px;padding:6vh 0 2vh;width:100%}
-.duz-liste .duz-polaroid{width:min(82vw,420px)}
+.duz-liste .duz-polaroid{width:min(82vw,420px,72vh)}
 .duz-liste .duz-polaroid:nth-child(odd){transform:rotate(-1.5deg)}.duz-liste .duz-polaroid:nth-child(even){transform:rotate(1.5deg)}
 .duz-anilar .ince-btn{color:var(--altin);margin-bottom:12vh;flex:none}
-html.duz .duz-zarf{display:flex;position:relative;width:min(72vw,340px);aspect-ratio:1.54;--isi:0;
+html.duz .duz-zarf{display:flex;position:relative;width:min(72vw,340px,80vh);aspect-ratio:1.54;--isi:0;
   background:linear-gradient(160deg,#f4e3c9,#e6cba6);border-radius:4px;box-shadow:0 24px 60px rgba(0,0,0,.55);
   transition:opacity 1.2s,transform 1.2s}
 html.duz .duz-zarf::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#f0dcbf,#e3caa6);
