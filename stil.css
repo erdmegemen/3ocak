@@ -214,6 +214,12 @@ body{color:var(--yazi);font-family:var(--serif);overflow:hidden;-webkit-tap-high
 .ses-kutu input[type=range]{width:140px;accent-color:#f0d29a;touch-action:none}
 .ses-sessiz{background:none;border:1px solid rgba(240,210,154,.4);border-radius:999px;color:var(--yazi);font:italic 13px var(--serif);padding:5px 12px;cursor:pointer;white-space:nowrap}
 
+/* zarf: basılı tutarken ipucu geri çekilir; kısa dokunuşta ipucu nabız gibi atar */
+#zarfYazi{transition:opacity .5s}
+#zarfKatman.tutuluyor #zarfYazi{opacity:.12;animation:none}
+#zarfYazi.vurgu{animation:ipucuVurgu .9s ease}
+@keyframes ipucuVurgu{0%{opacity:.6;transform:scale(1)}35%{opacity:1;transform:scale(1.08)}100%{opacity:.6;transform:scale(1)}}
+.duz-zarf{display:none}
 /* şarkı başlayınca notu: çaların üstünde küçük kart */
 .sarki-not{position:fixed;z-index:5;right:12px;bottom:calc(66px + env(safe-area-inset-bottom));max-width:min(78vw,320px);padding:9px 16px 10px;
   border-radius:14px;background:rgba(10,12,24,.86);border:1px solid rgba(240,210,154,.3);box-shadow:0 10px 30px rgba(0,0,0,.4);text-align:right;

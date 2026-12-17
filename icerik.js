@@ -110,7 +110,7 @@ window.ICERIK = {
   },
 
   // Zarf ekranı
-  zarf: "Zarfı açmak için dokun.",
+  zarf: "Açmak için mühre basılı tut.",
 
   // Zarf açıldıktan sonra tek tek beliren cümleler
   giris: [
