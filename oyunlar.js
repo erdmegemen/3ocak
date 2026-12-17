@@ -5,7 +5,11 @@
   const etiket = (id, varsayilan) => ((C.yazilar || {}).gunEtiketleri || {})[id] || varsayilan;
   const $ = (id) => document.getElementById(id);
   const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
-  const KUPON = "3ocak-kupon", BITTI = "3ocak-oyun";
+  // Önizlemede (?tarih=...) kazanılanlar ayrı saklanır, gerçek ziyareti etkilemez. ?sifirla=1 hepsini siler.
+  const URLP = new URLSearchParams(location.search);
+  if (URLP.has("sifirla")) Object.keys(localStorage).filter((k) => k.includes("3ocak-")).forEach((k) => localStorage.removeItem(k));
+  const ON = URLP.has("tarih") ? "onizleme-" : "";
+  const KUPON = ON + "3ocak-kupon", BITTI = ON + "3ocak-oyun";
   const oku = (k) => { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch (e) { return []; } };
   const yaz = (k, v) => localStorage.setItem(k, JSON.stringify(v));
   const kalp = (x, y, n) => window.kalpEkran && window.kalpEkran(x, y, n);

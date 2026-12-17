@@ -341,7 +341,7 @@ if (!(window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPerm
 function katman(id, acik) { $(id).classList.toggle("gizli", !acik); }
 
 // ───────────── kalp sayacı / gizli notlar ─────────────
-const ANAHTAR = "3ocak-kalp";
+const ANAHTAR = (tp ? "onizleme-" : "") + "3ocak-kalp";
 let toplam = +(localStorage.getItem(ANAHTAR) || 0);
 const notlar = (C.gizliNotlar || []).slice();
 let notZaman;
