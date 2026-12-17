@@ -382,8 +382,8 @@ $("sarkiAd").onclick = () => {
   const ul = document.createElement("div"); ul.className = "sarki-listesi";
   liste.forEach((s, i) => {
     const b = document.createElement("button"); b.className = "sarki-satir" + (i === sIdx ? " simdi" : "");
-    b.innerHTML = `<span class="no">${i === sIdx ? "♪" : i + 1}</span><span><b></b><small></small></span>`;
-    b.querySelector("b").textContent = s.ad; b.querySelector("small").textContent = s.sanatci || "";
+    b.innerHTML = `<span class="no">${i === sIdx ? "♪" : i + 1}</span><span><b></b><small></small><em></em></span>`;
+    b.querySelector("b").textContent = s.ad; b.querySelector("small").textContent = s.sanatci || ""; b.querySelector("em").textContent = s.not || "";
     b.onclick = () => { sarkiYukle(i); cal().catch(() => {}); ul.querySelectorAll(".sarki-satir").forEach((x, j) => { x.classList.toggle("simdi", j === i); x.querySelector(".no").textContent = j === i ? "♪" : j + 1; }); };
     ul.append(b);
   });

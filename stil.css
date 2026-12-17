@@ -181,3 +181,5 @@ body{color:var(--yazi);font-family:var(--serif);overflow:hidden;-webkit-tap-high
 .sarki-satir b{display:block;font-weight:400;font-size:15px}
 .sarki-satir small{font-style:italic;font-size:12px;opacity:.6}
 #bekle > .dokun{margin-bottom:58px}
+.sarki-satir em{display:block;font-family:var(--el);font-style:normal;font-size:19px;color:var(--gul);line-height:1.15;margin-top:3px}
+.sarki-satir em:empty{display:none}
