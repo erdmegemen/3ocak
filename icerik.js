@@ -4,7 +4,7 @@
 // ─────────────────────────────────────────────────────────────
 window.ICERIK = {
   // Ona nasıl hitap ediyorsun?
-  hitap: "Niloşum",
+  hitap: "Sevgilim",
 
   // Açılış anı (Türkiye saatiyle). Bu andan önce sadece geri sayım görünür.
   acilis: "2027-01-03T20:00:00+03:00",
@@ -54,5 +54,5 @@ window.ICERIK = {
   imza: "— Egemen",
 
   // En son ekran
-  final: "İyi ki doğdun Niloşum ❤",
+  final: "İyi ki doğdun aşkım ❤",
 };
