@@ -33,6 +33,9 @@ window.ICERIK = {
   acilisSarkisi: 1,
   // Beklerken (geri sayım ve oyunlar) müzik çalsın mı? İlk dokunuşta başlar.
   bekleyisteMuzik: true,
+  // Beklerken hangi şarkılar dönsün? (sıra numaraları, ör. [2, 3, 5])
+  // Boş bırakırsan açılış şarkısı HARİÇ hepsi. Açılış şarkısı beklerken hiç çalmaz; zarf açılınca başlar.
+  bekleyisSarkilari: [],
 
   // Geri sayım ekranındaki yazılar
   bekleme: {

@@ -618,10 +618,24 @@ $("kalpSayi").textContent = toplam;
 // ───────────── müzik (çalma listesi, şarkılar arası yumuşak geçiş) ─────────────
 const calar = $("calar"), mBtn = $("muzikBtn");
 const liste = (C.sarkilar || []).filter((s) => s.dosya);
+// şarkı numarası (icerik.js'teki sıra, 1'den) → liste içindeki yer (-1: yok)
+const noIdx = (n) => liste.indexOf((C.sarkilar || [])[(+n || 0) - 1]);
+const ACILIS_I = Math.max(0, noIdx(C.acilisSarkisi || 1));
+const TUMU = liste.map((_, i) => i);
+// Beklerken (zarf açılana kadar) açılış şarkısı çalmaz: o ana saklı kalır.
+const BEKLEYIS = (() => {
+  let l = (C.bekleyisSarkilari || []).map(noIdx).filter((i) => i >= 0 && i !== ACILIS_I);
+  if (!(C.bekleyisSarkilari || []).length) l = TUMU.filter((i) => i !== ACILIS_I);
+  return l.length ? l : TUMU;
+})();
+let bekleyisModu = true;
+const aktifListe = () => (bekleyisModu ? BEKLEYIS : TUMU);
+// çalma listesinde d adım ileri/geri (bekleyişte sadece bekleyiş şarkıları arasında döner)
+function komsu(d) { const L = aktifListe(), p = L.indexOf(sIdx); return p < 0 ? L[0] : L[(((p + d) % L.length) + L.length) % L.length]; }
 const GECIS = (C.gecisSuresi ?? 5) * 1000;       // ms
 const caliciler = [$("muzik"), new Audio()];
 caliciler.forEach((a) => { a.preload = "auto"; a.volume = 0; });
-let aktifC = 0, sIdx = 0, hataSayisi = 0, muzikBasladi = false, istenen = false, gecisteMi = false, anaSes = 1;
+let aktifC = 0, sIdx = 0, kisik = 1, hataSayisi = 0, muzikBasladi = false, istenen = false, gecisteMi = false, anaSes = 1;
 const simdiki = () => caliciler[aktifC];
 // iPhone'da audio.volume değiştirilemiyor; bu yüzden ses Web Audio kazancıyla kısılıp açılıyor.
 let sesBaglam = null; const kazanc = [null, null];
@@ -638,7 +652,18 @@ function sesKur() {
 }
 const sesAl = (a) => (sesBaglam ? kazanc[caliciler.indexOf(a)].gain.value : a.volume);
 const sesVer = (a, v) => { if (sesBaglam) kazanc[caliciler.indexOf(a)].gain.value = v; else a.volume = v; };
+const hedefSes = () => anaSes * kisik;   // kisik < 1: sesli mektup çalarken müzik geri çekilir
 function adYaz() { const s = liste[sIdx]; $("sarkiAd").textContent = s.sanatci ? `${s.ad} · ${s.sanatci}` : s.ad; }
+// Şarkı başlayınca, notu varsa çaların üstünde birkaç saniyelik küçük bir kart
+let sarkiNotZaman = 0;
+function sarkiNotuGoster() {
+  const s = liste[sIdx], k = $("sarkiNot");
+  if (!s || !String(s.not || "").trim()) return k.classList.remove("gor");
+  k.querySelector("small").textContent = s.sanatci ? `${s.ad} · ${s.sanatci}` : s.ad;
+  k.querySelector("p").textContent = s.not;
+  k.classList.add("gor");
+  clearTimeout(sarkiNotZaman); sarkiNotZaman = setTimeout(() => k.classList.remove("gor"), 5200);
+}
 function sesTween(a, hedef, ms) {
   const bas = sesAl(a), t0 = performance.now();
   clearInterval(a._ti);
@@ -654,12 +679,12 @@ function sesTween(a, hedef, ms) {
 function gec(i, ms = GECIS) {
   if (!liste.length) return;
   sesKur();
-  sIdx = ((i % liste.length) + liste.length) % liste.length; adYaz();
+  sIdx = ((i % liste.length) + liste.length) % liste.length; adYaz(); sarkiNotuGoster();
   const eski = simdiki(); aktifC = 1 - aktifC; const yeni = simdiki();
   gecisteMi = true;
   yeni.src = liste[sIdx].dosya; yeni.currentTime = 0; sesVer(yeni, 0);
   yeni.play().then(() => { hataSayisi = 0; calarDurum(true); }).catch(() => {});
-  sesTween(yeni, anaSes, ms).then(() => (gecisteMi = false));
+  sesTween(yeni, hedefSes(), ms).then(() => (gecisteMi = false));
   if (!eski.paused) sesTween(eski, 0, ms).then(() => eski.pause());
 }
 function calarDurum(acik) { mBtn.classList.toggle("kapali", !acik); if (acik) calar.classList.remove("gizli"); }
@@ -667,14 +692,15 @@ caliciler.forEach((a) => {
   // şarkının bitmesine GECIS kadar kala bir sonrakine yumuşakça geç
   a.addEventListener("timeupdate", () => {
     if (a !== simdiki() || gecisteMi || !istenen || !a.duration) return;
-    if (a.duration - a.currentTime <= GECIS / 1000) gec(sIdx + 1);
+    if (a.duration - a.currentTime <= GECIS / 1000) gec(komsu(1));
   });
-  a.addEventListener("ended", () => { if (a === simdiki() && istenen && !gecisteMi) gec(sIdx + 1, 800); });
-  a.addEventListener("error", () => { if (a === simdiki() && istenen && ++hataSayisi < liste.length) gec(sIdx + 1, 300); });
+  a.addEventListener("ended", () => { if (a === simdiki() && istenen && !gecisteMi) gec(komsu(1), 800); });
+  a.addEventListener("error", () => { if (a === simdiki() && istenen && ++hataSayisi < liste.length) gec(komsu(1), 300); });
 });
-if (liste.length) { adYaz(); simdiki().src = liste[0].dosya; }
+function listeBasi(i) { sIdx = i; adYaz(); simdiki().src = liste[i].dosya; }
+if (liste.length) listeBasi(BEKLEYIS[0]);
 
-function cal() { sesKur(); istenen = true; const a = simdiki(); a.play().then(() => calarDurum(true)).catch(() => {}); sesTween(a, anaSes, 600); }
+function cal() { sesKur(); istenen = true; const a = simdiki(); a.play().then(() => calarDurum(true)).catch(() => {}); sesTween(a, hedefSes(), 600); }
 function durdur() { istenen = false; const a = simdiki(); sesTween(a, 0, 400).then(() => { a.pause(); calarDurum(false); }); }
 const caliyorMu = () => !simdiki().paused && istenen;
 // ── ses seviyesi / sessiz ──
@@ -683,7 +709,7 @@ let sesKayit = JSON.parse(localStorage.getItem(SES_ANAHTAR) || '{"s":80,"m":fals
 const sesUygula = () => {
   anaSes = sesKayit.m ? 0 : Math.pow(sesKayit.s / 100, 1.6);
   localStorage.setItem(SES_ANAHTAR, JSON.stringify(sesKayit));
-  if (!gecisteMi && istenen) { clearInterval(simdiki()._ti); sesVer(simdiki(), anaSes); }
+  if (!gecisteMi && istenen) { clearInterval(simdiki()._ti); sesVer(simdiki(), hedefSes()); }
   calar.classList.toggle("sessiz", sesKayit.m || sesKayit.s === 0);
   $("sessiz").textContent = sesKayit.m ? "sesi aç" : "sessiz";
   $("sesKaydirici").value = sesKayit.s;
@@ -692,23 +718,27 @@ sesUygula();
 $("sesBtn").onclick = (e) => { e.stopPropagation(); $("sesKutu").classList.toggle("gizli"); };
 $("sesKaydirici").oninput = (e) => { sesKur(); sesKayit.s = +e.target.value; sesKayit.m = false; sesUygula(); };
 $("sessiz").onclick = () => { sesKur(); sesKayit.m = !sesKayit.m; sesUygula(); };
-$("onceki").onclick = () => { istenen = true; gec(simdiki().currentTime > 8 ? sIdx : sIdx - 1, 1200); };
+$("onceki").onclick = () => { istenen = true; gec(simdiki().currentTime > 8 ? sIdx : komsu(-1), 1200); };
 addEventListener("pointerdown", (e) => { if (!e.target.closest || !e.target.closest("#calar")) $("sesKutu").classList.add("gizli"); });
 mBtn.onclick = () => (caliyorMu() ? durdur() : cal());
-$("sonraki").onclick = () => { istenen = true; gec(sIdx + 1, 1500); };
-$("sarkiAd").onclick = () => {
+$("sonraki").onclick = () => { istenen = true; gec(komsu(1), 1500); };
+// Şarkı listesi (bekleyişte açılış şarkısı listede görünmez)
+function sarkiListesiAc() {
   if (!window.OYUN || !OYUN.panelAc) return;
   const p = OYUN.panelAc(Y("sarkiListesiBaslik"));
   const ul = document.createElement("div"); ul.className = "sarki-listesi";
-  liste.forEach((s, i) => {
+  const L = aktifListe();
+  L.forEach((i, j) => {
+    const s = liste[i];
     const b = document.createElement("button"); b.className = "sarki-satir" + (i === sIdx ? " simdi" : "");
-    b.innerHTML = `<span class="no">${i === sIdx ? "♪" : i + 1}</span><span><b></b><small></small><em></em></span>`;
+    b.innerHTML = `<span class="no">${i === sIdx ? "♪" : j + 1}</span><span><b></b><small></small><em></em></span>`;
     b.querySelector("b").textContent = s.ad; b.querySelector("small").textContent = s.sanatci || ""; b.querySelector("em").textContent = s.not || "";
-    b.onclick = () => { istenen = true; gec(i, 1500); ul.querySelectorAll(".sarki-satir").forEach((x, j) => { x.classList.toggle("simdi", j === i); x.querySelector(".no").textContent = j === i ? "♪" : j + 1; }); };
+    b.onclick = () => { istenen = true; gec(i, 1500); ul.querySelectorAll(".sarki-satir").forEach((x, k) => { x.classList.toggle("simdi", k === j); x.querySelector(".no").textContent = k === j ? "♪" : k + 1; }); };
     ul.append(b);
   });
   p.append(ul);
-};
+}
+$("sarkiAd").onclick = sarkiListesiAc;
 // Sekmeye/uygulamaya geri dönünce (iPhone'da kilit ekranı, arama vs.) ses bağlamı askıda kalabiliyor.
 function sesiCanlandir() {
   if (sesBaglam && sesBaglam.state !== "running") sesBaglam.resume().catch(() => {});
@@ -717,14 +747,26 @@ function sesiCanlandir() {
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { onceki = performance.now(); sesiCanlandir(); } });
 addEventListener("pageshow", (e) => e.persisted && sesiCanlandir());
 addEventListener("pointerdown", () => { if (sesBaglam && sesBaglam.state !== "running") sesiCanlandir(); });
-function muzikBaslat(sira) {
+// sira: şarkı numarası (icerik.js'teki sıra, 1'den). Verilmezse listedeki şarkıdan devam.
+function muzikBaslat(sira, ms = 4000) {
   if (!liste.length) return;
-  sesKur(); istenen = true; muzikBasladi = true;
-  if (sira != null && sira - 1 !== sIdx) return gec(sira - 1, 4000);
+  sesKur(); istenen = true;
+  const i = sira != null ? noIdx(sira) : -1;
+  if (i >= 0 && i !== sIdx) { muzikBasladi = true; return gec(i, ms); }
   if (caliyorMu() && sesAl(simdiki()) > 0) return;
+  if (!muzikBasladi) sarkiNotuGoster();
+  muzikBasladi = true;
   const a = simdiki(); sesVer(a, 0);
   a.play().then(() => calarDurum(true)).catch(() => {});
-  sesTween(a, anaSes, 4000);
+  sesTween(a, hedefSes(), ms);
+}
+// İkinci çalıcıyı da ilk dokunuşta "uyandır": iPhone dokunuşsuz başlatılan sesi engelleyebiliyor (geçişler dokunuşsuz olur).
+function calicilariUyandir() {
+  const a = caliciler[1 - aktifC];
+  if (a._uyandi || !liste.length) return; a._uyandi = true;
+  if (!a.src) a.src = liste[komsu(1)].dosya;
+  a.muted = true;
+  a.play().then(() => { if (a !== simdiki()) a.pause(); a.muted = false; }).catch(() => { a.muted = false; });
 }
 
 // ───────────── 1) geri sayım ─────────────
@@ -802,7 +844,7 @@ function parlamaYap(a) {
   parlama.style.visibility = a > 0.004 ? "visible" : "hidden";
 }
 async function zarfAc() {
-  jiroBaslat(); muzikBaslat(C.acilisSarkisi || 1); titre([30, 60, 30]);
+  bekleyisModu = false; muzikBaslat(C.acilisSarkisi || 1); titre([30, 60, 30]);
   katman("zarfKatman", false);
   asama = "aciliyor";
   const kh = H * 0.62;
@@ -1113,10 +1155,14 @@ addEventListener("resize", () => {
   yk.classList.add("hazir");
   await new Promise((r) => yk.addEventListener("pointerup", function f() { yk.removeEventListener("pointerup", f); r(); }));
   titre(20);
-  if (simdi() < acilis ? C.bekleyisteMuzik !== false : true) muzikBaslat();
-  yk.classList.add("gizli"); setTimeout(() => yk.remove(), 1500);
   // Önizleme için: ?tarih=2027-01-03&adim=anilar | mektup | final
   const adim = new URLSearchParams(location.search).get("adim");
+  // zarf açılana kadar bekleyiş listesi; doğrudan bir sahneye atlanıyorsa tam liste, açılış şarkısından
+  bekleyisModu = simdi() < acilis || !adim;
+  if (!bekleyisModu && liste.length) listeBasi(ACILIS_I);
+  if (simdi() < acilis ? C.bekleyisteMuzik !== false : true) muzikBaslat();
+  calicilariUyandir();
+  yk.classList.add("gizli"); setTimeout(() => yk.remove(), 1500);
   if (simdi() < acilis) return geriSayim();
   if (!adim) return zarfAsamasi();
   scene.remove(zarf); rig.pos.set(0, 0, -30); rig.look.set(0, 0, -70);
