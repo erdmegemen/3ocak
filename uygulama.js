@@ -663,11 +663,13 @@ const liste = (C.sarkilar || []).filter((s) => s.dosya);
 // şarkı numarası (icerik.js'teki sıra, 1'den) → liste içindeki yer (-1: yok)
 const noIdx = (n) => liste.indexOf((C.sarkilar || [])[(+n || 0) - 1]);
 const ACILIS_I = Math.max(0, noIdx(C.acilisSarkisi || 1));
+const FINAL_I = C.finalSarkisi ? noIdx(C.finalSarkisi) : -1;
+const SAKLI = (i) => i === ACILIS_I || i === FINAL_I;   // 3 Ocak'a saklanan şarkılar
 const TUMU = liste.map((_, i) => i);
 // Beklerken (zarf açılana kadar) açılış şarkısı çalmaz: o ana saklı kalır.
 const BEKLEYIS = (() => {
-  let l = (C.bekleyisSarkilari || []).map(noIdx).filter((i) => i >= 0 && i !== ACILIS_I);
-  if (!(C.bekleyisSarkilari || []).length) l = TUMU.filter((i) => i !== ACILIS_I);
+  let l = (C.bekleyisSarkilari || []).map(noIdx).filter((i) => i >= 0 && !SAKLI(i));
+  if (!(C.bekleyisSarkilari || []).length) l = TUMU.filter((i) => !SAKLI(i));
   return l.length ? l : TUMU;
 })();
 let bekleyisModu = true;
@@ -746,7 +748,8 @@ let BASTAN = null; try { BASTAN = sessionStorage.getItem("3ocak-bastan"); sessio
 const EV_GIT = simdi() >= acilis && (ADIM === "ev" || (!ADIM && !BASTAN && !!kayitOku(FINAL_ANAHTAR)));
 // zarf açılana kadar bekleyiş listesi; doğrudan bir sahneye ya da ana ekrana gidiliyorsa tam liste, açılış şarkısından
 bekleyisModu = simdi() < acilis || (!ADIM && !EV_GIT);
-if (liste.length) listeBasi(bekleyisModu ? BEKLEYIS[0] : ACILIS_I);
+// ana ekranda (sonraki ziyaretler) K. gibi 3 Ocak şarkılarıyla değil, bekleyiş listesinin başından
+if (liste.length) listeBasi(bekleyisModu || EV_GIT ? BEKLEYIS[0] : ACILIS_I);
 
 function cal() { sesKur(); istenen = true; const a = simdiki(); a.play().then(() => calarDurum(true)).catch(() => {}); sesTween(a, hedefSes(), 600); }
 function durdur() { istenen = false; const a = simdiki(); sesTween(a, 0, 400).then(() => { a.pause(); calarDurum(false); }); }
@@ -1223,6 +1226,7 @@ const nabiz = (t) => { const f = (t / 1.15) % 1; return Math.exp(-Math.pow((f - 
 async function final() {
   asama = "final";
   katman("mektupKatman", false);
+  if (C.finalSarkisi && istenen) muzikBaslat(C.finalSarkisi, 3500);
   if (GL) await finalKalp();
   else await bekle(1500);
   finalYazilari();

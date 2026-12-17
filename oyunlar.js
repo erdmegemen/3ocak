@@ -10,7 +10,11 @@
   const URLP = new URLSearchParams(location.search);
   if (URLP.has("sifirla")) Object.keys(localStorage).filter((k) => k.includes("3ocak-")).forEach((k) => localStorage.removeItem(k));
   const ON = URLP.has("tarih") ? "onizleme-" : "";
-  const KUPON = ON + "3ocak-kupon", BITTI = ON + "3ocak-oyun";
+  const KUPON = ON + "3ocak-kupon", BITTI = ON + "3ocak-oyun", SIR = ON + "3ocak-sir";
+  // Saat: gunleriCiz'e verilen simdi() kullanılır; verilmediyse ?tarih=... aynı kuralla okunur.
+  const tp = URLP.get("tarih");
+  const tFark = tp ? new Date(tp + (tp.length <= 10 ? "T21:00:00+03:00" : "")).getTime() - Date.now() : 0;
+  let simdiFn = () => Date.now() + (tFark || 0);
   const oku = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
   const yaz = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const kalp = (x, y, n) => { try { window.kalpEkran && window.kalpEkran(x, y, n); } catch (e) {} };
@@ -71,6 +75,7 @@
 
   // ── günler ──
   function gunleriCiz(simdi, kutu) {
+    if (typeof simdi === "function") simdiFn = simdi; else simdi = simdiFn;
     const ciz = () => {
       kutu.innerHTML = "";
       const bitti = oku(BITTI);
@@ -88,8 +93,18 @@
       });
       if (oku(KUPON).length) {
         const k = el("button", "gun kupon-btn", `<span class="gun-ikon">🎟️</span><span class="gun-ad">${kac(Y("kuponlarButonu"))}</span>`);
+        k.setAttribute("aria-label", Y("kuponlarButonu"));
         k.onclick = () => panel.classList.contains("gizli") && kuponlariGoster(); kutu.append(k);
       }
+      if (SIRLAR.length) {
+        const s = el("button", "gun sir-btn" + (oku(SIR).length ? " acilmis" : ""), `<span class="gun-ikon">🗝️</span><span class="gun-ad">${kac(Y("sirButonu"))}</span>`);
+        s.setAttribute("aria-label", Y("sirButonu"));
+        s.onclick = () => { if (!panel.classList.contains("gizli")) return; titre(8); sirlarPaneli(); };
+        kutu.append(s);
+      }
+      // Çok çip varsa dar ekranda düzenli iki sıra: üstte oyunlar, altta kuponlar ve şifre.
+      const ek = kutu.querySelector(".kupon-btn, .sir-btn");
+      if (ek && kutu.children.length > 4) ek.before(el("i", "gun-kir"));
     };
     ciz();
     window.OYUN.yenile = ciz;
@@ -164,13 +179,14 @@
       `<div class="kupon-muhur"><span>${kac(Y("kuponMuhur"))}</span></div>`;
     return d;
   }
-  function kuponlariGoster() {
+  function kuponlariGoster(geri) {
     const S = oturumAc(Y("kuponlarBaslik"), "kuponlar");
     const k = oku(KUPON);
     if (!k.length) S.p.append(el("p", "panel-alt", kac(Y("kuponYok"))));
     const liste = el("div", "kupon-liste"); S.p.append(liste);
     k.forEach((x, i) => { const c = kuponKart(x, i + 1); c.classList.add("damgali", "sabit"); c.style.setProperty("--i", i); liste.append(c); });
     if (k.length) S.p.append(el("p", "panel-alt", kac(Y("kuponKullan"))));
+    if (typeof geri === "function") { const g = el("button", "ince-btn", kac(Y("geri"))); g.onclick = geri; S.p.append(g); }
   }
   function kuponButonu(S, bitir) {
     const b = el("button", "ince-btn altin parla", kac(Y("kuponunuAl")));
@@ -565,5 +581,143 @@
     }
   }
 
-  window.OYUN = { gunleriCiz, kuponlariGoster, panelAc, panelKapat, kuponSayisi: () => oku(KUPON).length };
+  // ── defter şifreleri ──
+  // Defterde saklı kelimeler. Büyük/küçük harf, Türkçe harfler (ş/s, ç/c, ğ/g, ü/u, ö/o, ı/i) ve boşluklar önemsizdir.
+  const SIRLAR = (Array.isArray(C.sifreler) ? C.sifreler : []).filter((x) => x && String(x.kod || "").trim());
+  const TR = { ş: "s", ç: "c", ğ: "g", ü: "u", ö: "o", ı: "i", â: "a", î: "i", û: "u" };
+  const sirNorm = (s) => String(s ?? "").replace(/İ/g, "i").replace(/I/g, "ı").toLocaleLowerCase("tr")
+    .replace(/[şçğüöıâîû]/g, (c) => TR[c]).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+  const sirAnahtar = (x) => sirNorm(x.kod);
+  const sirTarihi = (x) => (x.tarih ? new Date(x.tarih).getTime() : 0);
+  const acikSirlar = () => { const a = oku(SIR); return SIRLAR.filter((x) => a.includes(sirAnahtar(x))); };
+  const gunYaz = (t) => { try { return new Date(t).toLocaleDateString("tr-TR", { day: "numeric", month: "long", timeZone: "Europe/Istanbul" }); } catch (e) { return ""; } };
+  const sarkiAdi = (n) => { const s = (C.sarkilar || [])[(n | 0) - 1]; return s ? s.ad : ""; };
+  const sarkiCal = (n) => { try { typeof window.sarkiCal === "function" && window.sarkiCal(n | 0); } catch (e) {} };
+
+  // Sırrın içeriği: isteğe bağlı polaroid, başlık, yazı, şarkı
+  function sirOdulu(x, yeni) {
+    const d = el("div", "sir-odul" + (yeni ? " yeni" : ""));
+    if (x.foto) {
+      const f = el("figure", "sir-polaroid");
+      f.innerHTML = `<img alt="" draggable="false" src="${kac(x.foto)}">` + (x.baslik ? `<figcaption>${kac(x.baslik)}</figcaption>` : "");
+      d.append(f);
+    } else if (x.baslik) d.append(el("h3", "sir-baslik", kac(x.baslik)));
+    if (x.yazi) {
+      const p = el("div", "sir-yazi");
+      String(x.yazi).split(/\n+/).forEach((satir, i) => { const s = el("p", "", kac(satir)); s.style.setProperty("--i", i); p.append(s); });
+      d.append(p);
+    }
+    if (x.sarki && typeof window.sarkiCal === "function") {
+      const b = el("button", "ince-btn altin sir-sarki", kac(Y("sirSarki", { ad: sarkiAdi(x.sarki) })));
+      b.onclick = () => { titre(8); sarkiCal(x.sarki); };
+      d.append(b);
+    }
+    return d;
+  }
+
+  function sirlarPaneli(geri) {
+    const S = oturumAc(Y("sirBaslik"), "sir");
+    S.p.append(el("p", "panel-alt", kac(Y("sirAlt"))));
+    const kilit = el("div", "sir-kilit", `<span class="sir-isik"></span><span class="sir-delik"></span>`);
+    S.p.append(kilit);
+    const form = el("form", "sir-form");
+    form.setAttribute("autocomplete", "off");
+    const girdi = el("input", "sir-girdi");
+    Object.assign(girdi, { type: "text", lang: "tr", maxLength: 40, spellcheck: false, placeholder: Y("sirYerTutucu") });
+    girdi.setAttribute("autocapitalize", "characters"); girdi.setAttribute("autocorrect", "off"); girdi.setAttribute("enterkeyhint", "go");
+    girdi.setAttribute("aria-label", Y("sirBaslik"));
+    const ac = el("button", "ince-btn altin sir-ac", kac(Y("sirAc"))); ac.type = "submit";
+    form.append(girdi, ac); S.p.append(form);
+    const tepki = el("p", "tepki sir-tepki"); S.p.append(tepki);
+    const odulKutu = el("div", "sir-odul-kutu"); S.p.append(odulKutu);
+    const liste = el("div", "sir-liste"); S.p.append(liste);
+    if (typeof geri === "function") { const g = el("button", "ince-btn sir-geri", kac(Y("geri"))); g.onclick = geri; S.p.append(g); }
+
+    const listeCiz = (vurgu) => {
+      liste.innerHTML = "";
+      const a = acikSirlar(); if (!a.length) return;
+      liste.append(el("p", "sir-liste-baslik", kac(Y("sirlarListe"))));
+      a.forEach((x, i) => {
+        const b = el("button", "sir-satir" + (x === vurgu ? " vurgu" : ""), `<span>🗝️</span><b>${kac(x.baslik || Y("sirNo", { no: i + 1 }))}</b>`);
+        b.onclick = () => { titre(8); goster(x, false); };
+        liste.append(b);
+      });
+    };
+    let sonYanlis = -1, mesgul = false;
+    const soyle = (yazi, sallan) => {
+      tepki.textContent = yazi; tepki.className = "tepki sir-tepki gor";
+      if (sallan) { form.classList.remove("sallan"); void form.offsetWidth; form.classList.add("sallan"); }
+    };
+    function goster(x, yeni) {
+      odulKutu.innerHTML = "";
+      const o = sirOdulu(x, yeni); odulKutu.append(o);
+      if (!yeni) tepki.className = "tepki sir-tepki";
+      requestAnimationFrame(() => o.scrollIntoView({ behavior: azHareket ? "auto" : "smooth", block: "nearest" }));
+    }
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      if (mesgul || !S.canli()) return;
+      const n = sirNorm(girdi.value);
+      if (!n) { soyle(Y("sirBos"), true); titre(10); return; }
+      const x = SIRLAR.find((s) => sirAnahtar(s) === n);
+      if (!x) {
+        const y = (C.yazilar || {}).sirYanlis, ys = Array.isArray(y) ? y : [y || ""];
+        let k; do { k = (Math.random() * ys.length) | 0; } while (ys.length > 1 && k === sonYanlis);
+        sonYanlis = k; soyle(ys[k], true); titre([15, 30, 15]);
+        return;
+      }
+      if (sirTarihi(x) > simdiFn()) { soyle(Y("sirErken", { gun: gunYaz(x.tarih) }), true); titre(10); return; }
+      const acilmis = oku(SIR);
+      const ilk = !acilmis.includes(n);
+      if (ilk) { acilmis.push(n); yaz(SIR, acilmis); window.OYUN.yenile && window.OYUN.yenile(); }
+      mesgul = true; girdi.blur();
+      odulKutu.innerHTML = "";
+      kilit.classList.remove("acil"); void kilit.offsetWidth; kilit.classList.add("acil");
+      form.classList.add("dogru");
+      titre([30, 50, 30, 50, 80]);
+      await bekle(azHareket ? 0 : 650); if (!S.canli()) return;
+      const [kx, ky] = merkez(kilit); kalp(kx, ky, 20); kutlama(18);
+      soyle(Y(ilk ? "sirAcildi" : "sirTekrar"), false);
+      if (ilk && x.sarki) sarkiCal(x.sarki);
+      await bekle(azHareket ? 0 : 450); if (!S.canli()) return;
+      goster(x, true); listeCiz(x);
+      girdi.value = ""; girdi.classList.remove("uzun"); form.classList.remove("dogru"); mesgul = false;
+    };
+    girdi.oninput = () => {
+      girdi.classList.toggle("uzun", girdi.value.length > 9);
+      if (tepki.classList.contains("gor") && !mesgul) tepki.className = "tepki sir-tepki";
+    };
+    listeCiz();
+    if (matchMedia("(hover:hover) and (pointer:fine)").matches) setTimeout(() => S.canli() && girdi.focus(), 350);
+  }
+
+  // ── tüm oyunlar (3 Ocak'tan sonra tekrar ziyaret için) ──
+  function oyunlarPaneli() {
+    const S = oturumAc(Y("oyunlarBaslik"), "liste");
+    const bitti = oku(BITTI), simdi = simdiFn();
+    const liste = el("div", "oyun-liste"); S.p.append(liste);
+    const satir = (ikon, ad, alt, cls, tik) => {
+      const b = el("button", "oyun-satir " + (cls || ""), `<span class="os-ikon">${ikon}</span><span class="os-ad"><b>${kac(ad)}</b>${alt ? `<small>${kac(alt)}</small>` : ""}</span>`);
+      b.style.setProperty("--i", liste.children.length);
+      b.onclick = tik; liste.append(b); return b;
+    };
+    LISTE.forEach((g) => {
+      const acik = new Date(g.o.tarih).getTime() <= simdi, tamam = bitti.includes(g.id);
+      const b = satir(kac(acik ? g.ikon : "🔒"), g.o.baslik || g.gun, g.gun, (acik ? "" : "kilit ") + (tamam ? "tamam" : ""), () => {
+        if (!acik) { const [x, y] = merkez(b); kalp(x, y, 4); titre(10); window.notGoster && window.notGoster(Y("kilitliOyun", { gun: g.gun })); return; }
+        titre(8); g.oyna(g.o, () => kazan(g.id));
+      });
+      if (tamam) b.append(el("span", "os-tik", "✓"));
+    });
+    const ek = el("div", "oyun-liste ek"); S.p.append(ek);
+    const ekSatir = (ikon, ad, tik) => { const b = el("button", "oyun-satir", `<span class="os-ikon">${ikon}</span><span class="os-ad"><b>${kac(ad)}</b></span><span class="os-ok">›</span>`); b.style.setProperty("--i", LISTE.length + ek.children.length); b.onclick = () => { titre(8); tik(); }; ek.append(b); };
+    ekSatir("🎟️", Y("oyunlarKuponlar", { n: oku(KUPON).length }), () => kuponlariGoster(oyunlarPaneli));
+    if (SIRLAR.length) ekSatir("🗝️", Y("oyunlarSirlar", { n: acikSirlar().length }), () => sirlarPaneli(oyunlarPaneli));
+    return S.p;
+  }
+
+  window.OYUN = {
+    gunleriCiz, kuponlariGoster: (geri) => kuponlariGoster(geri), panelAc, panelKapat, kuponSayisi: () => oku(KUPON).length,
+    oyunlarPaneli, sirlarPaneli: (geri) => sirlarPaneli(geri), sirVar: () => SIRLAR.length > 0, sirSayisi: () => acikSirlar().length,
+  };
 })();

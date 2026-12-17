@@ -39,12 +39,15 @@ window.ICERIK = {
   ],
   // Şarkılar arası geçiş süresi (saniye): biri kısılırken diğeri açılır.
   gecisSuresi: 5,
-  // Zarf açılınca hangi şarkıyla başlasın? (listedeki sıra, 1'den başlar)
-  acilisSarkisi: 1,
+  // Zarf açılınca hangi şarkıyla başlasın? (listedeki sıra, 1'den başlar) → 10 = K.
+  acilisSarkisi: 10,
+  // Final ekranında ("İyi ki doğdun") çalan şarkı. O an başka şarkı çalıyorsa yumuşakça buna geçer. 0 = kapalı.
+  // Açılış ve final şarkısı beklerken (1-2 Ocak) hiç çalmaz; sadece 3 Ocak'ta duyulur.
+  finalSarkisi: 10,
   // Beklerken (geri sayım ve oyunlar) müzik çalsın mı? İlk dokunuşta başlar.
   bekleyisteMuzik: true,
   // Beklerken hangi şarkılar dönsün? (sıra numaraları, ör. [2, 3, 5])
-  // Boş bırakırsan açılış şarkısı HARİÇ hepsi. Açılış şarkısı beklerken hiç çalmaz; zarf açılınca başlar.
+  // Boş bırakırsan açılış ve final şarkısı HARİÇ hepsi. O şarkılar beklerken hiç çalmaz; zarf açılınca başlar.
   bekleyisSarkilari: [],
 
   // Geri sayım ekranındaki yazılar
@@ -121,6 +124,22 @@ window.ICERIK = {
       kupon: { ikon: "💆", baslik: "Sınırsız masaj", alt: "Ne zaman istersen. İtiraz yok." },
     },
   },
+
+  // ── DEFTER ŞİFRELERİ ── defterde sakladığın kelimeler (ör. altı çizili harfler).
+  // Sitede 🗝️ düğmesine dokunup kelimeyi yazınca o kelimenin sırrı açılır.
+  // Liste boşsa 🗝️ düğmesi hiç görünmez.
+  // Büyük/küçük harf, boşluk ve Türkçe harfler önemsiz: "Kahve", "KAHVE", "kah ve" hepsi aynı;
+  // ş=s, ç=c, ğ=g, ü=u, ö=o, ı=i sayılır.
+  //   kod:    defterdeki kelime (zorunlu)
+  //   tarih:  (isteğe bağlı) bu andan önce yazılırsa "henüz erken" der
+  //   baslik: (isteğe bağlı) sırrın başlığı; fotoğraf varsa polaroidin altına yazılır
+  //   yazi:   açılınca görünen yazı (yeni satır için \n)
+  //   foto:   (isteğe bağlı) foto/ klasöründen bir fotoğraf
+  //   sarki:  (isteğe bağlı) açılınca çalacak şarkının sırası (1'den başlar)
+  // Örnek (başındaki // işaretlerini silip doldur):
+  //   { kod: "kelime", tarih: "2027-01-01T00:00:00+03:00", baslik: "", yazi: "", foto: "foto/1.svg", sarki: 3 },
+  sifreler: [
+  ],
 
   // Zarf ekranı
   zarf: "Açmak için mühre basılı tut.",
@@ -220,5 +239,24 @@ window.ICERIK = {
     gelecekKilitli: "{tarih} açılır",
     gelecekAcik: "bir mektup daha",
     gelecekErken: "Daha değil. O gün gelince açılır.",
+
+    // defter şifreleri ve oyun listesi (oyunlar.js)
+    sirButonu: "şifre",
+    sirBaslik: "Defterdeki sır",
+    sirAlt: "Defterde saklı bir kelime buldun mu? Buraya yaz.",
+    sirYerTutucu: "· · · · ·",
+    sirAc: "aç",
+    sirBos: "Önce bir kelime yaz ✍️",
+    sirYanlis: ["Bu anahtar bu kilide uymadı 🙃", "Defteri bir daha incele 📖", "Neredeyse… ama değil 🤏", "Bu sır biraz daha saklanmak istiyor 🤫"],
+    sirErken: "Doğru kelime! Ama bu sır {gun} günü açılacak 🤫",
+    sirAcildi: "Kilit açıldı ♥",
+    sirTekrar: "Bu sırrı zaten açmıştın ♥",
+    sirlarListe: "açtığın sırlar",
+    sirNo: "Sır № {no}",
+    sirSarki: "♪ {ad}",
+    geri: "‹ geri",
+    oyunlarBaslik: "Oyunlar",
+    oyunlarKuponlar: "Aşk kuponların ({n})",
+    oyunlarSirlar: "Defterdeki sırlar ({n})",
   },
 };
