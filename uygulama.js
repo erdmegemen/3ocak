@@ -740,7 +740,13 @@ caliciler.forEach((a) => {
   a.addEventListener("error", () => { if (a === simdiki() && istenen && ++hataSayisi < liste.length) gec(komsu(1), 300); });
 });
 function listeBasi(i) { sIdx = i; adYaz(); simdiki().src = liste[i].dosya; }
-if (liste.length) listeBasi(BEKLEYIS[0]);
+// Nereden başlanacağı (geri sayım / zarf / ana ekran / önizleme sahnesi) baştan belli: müzik ona göre hazırlanır.
+const ADIM = new URLSearchParams(location.search).get("adim");
+let BASTAN = null; try { BASTAN = sessionStorage.getItem("3ocak-bastan"); sessionStorage.removeItem("3ocak-bastan"); } catch (e) {}
+const EV_GIT = simdi() >= acilis && (ADIM === "ev" || (!ADIM && !BASTAN && !!kayitOku(FINAL_ANAHTAR)));
+// zarf açılana kadar bekleyiş listesi; doğrudan bir sahneye ya da ana ekrana gidiliyorsa tam liste, açılış şarkısından
+bekleyisModu = simdi() < acilis || (!ADIM && !EV_GIT);
+if (liste.length) listeBasi(bekleyisModu ? BEKLEYIS[0] : ACILIS_I);
 
 function cal() { sesKur(); istenen = true; const a = simdiki(); a.play().then(() => calarDurum(true)).catch(() => {}); sesTween(a, hedefSes(), 600); }
 function durdur() { istenen = false; const a = simdiki(); sesTween(a, 0, 400).then(() => { a.pause(); calarDurum(false); }); }
@@ -1525,14 +1531,8 @@ function onizlemeUyarisi() {
   yk.classList.add("hazir");
   await new Promise((r) => yk.addEventListener("pointerup", function f() { yk.removeEventListener("pointerup", f); r(); }));
   titre(20);
-  // Önizleme için: ?tarih=2027-01-03&adim=anilar | mektup | final
-  const adim = new URLSearchParams(location.search).get("adim");
-  // Final bir kez görüldüyse sonraki ziyaretlerde ana ekran (önizleme: &adim=ev)
-  let bastan = null; try { bastan = sessionStorage.getItem("3ocak-bastan"); sessionStorage.removeItem("3ocak-bastan"); } catch (e) {}
-  const evGit = simdi() >= acilis && (adim === "ev" || (!adim && !bastan && !!kayitOku(FINAL_ANAHTAR)));
-  // zarf açılana kadar bekleyiş listesi; doğrudan bir sahneye ya da ana ekrana gidiliyorsa tam liste, açılış şarkısından
-  bekleyisModu = simdi() < acilis || (!adim && !evGit);
-  if (!bekleyisModu && liste.length) listeBasi(ACILIS_I);
+  // Önizleme için: ?tarih=2027-01-03&adim=anilar | mektup | final | ev.  Final bir kez görüldüyse ana ekran (EV_GIT).
+  const adim = ADIM, evGit = EV_GIT;
   if (simdi() < acilis ? C.bekleyisteMuzik !== false : true) muzikBaslat();
   calicilariUyandir();
   yk.classList.add("gizli"); setTimeout(() => yk.remove(), 1500);

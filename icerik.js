@@ -151,7 +151,7 @@ window.ICERIK = {
   imza: "— Egemen",
   // Mektup açılınca bu şarkıya geçilsin mi? (sıra numarası; 0 = olduğu gibi devam)
   mektupSarkisi: 0,
-  // Sesli mektup: kendi sesinle okuduğun kayıt (ör. "muzik/mektup.m4a"). Boşsa "dinle" düğmesi görünmez.
+  // Sesli mektup: kendi sesinle okuduğun kaydın yolu (ör. muzik/mektup.m4a). Boşsa "dinle" düğmesi görünmez.
   sesliMektup: "",
 
   // En son ekran

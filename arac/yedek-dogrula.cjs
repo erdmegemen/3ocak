@@ -14,7 +14,7 @@ const senaryolar = [
   { ad: "y_kilitli_bugun", q: "", sonra: 2500 },
   { ad: "y_anilar", q: "?tarih=2027-01-03&adim=anilar", sonra: 6000 },
   { ad: "y_final", q: "?tarih=2027-01-03&adim=final", sonra: 7000 },
-  { ad: "y_zarf", q: "?tarih=2027-01-03", sonra: 3000 },
+  { ad: "y_zarf", q: "?tarih=2027-01-03&sifirla=1", sonra: 3000 },   // sifirla: önceki senaryo finali "görüldü" saymasın (yoksa ana ekran açılır)
 ];
 
 (async () => {
