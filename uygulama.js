@@ -17,7 +17,25 @@ const acilis = new Date(C.acilis).getTime();
 
 // ───────────── sahne ─────────────
 const canvas = $("sahne");
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+// WebGL yoksa (eski cihaz, kapalı donanım hızlandırma…) sade sürüm: CSS gökyüzü, HTML fotoğraflar, mektup her zaman açılır.
+let renderer, GL = true;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); }
+catch (e) {
+  GL = false;
+  document.documentElement.classList.add("duz");
+  renderer = { setPixelRatio() {}, setSize() {}, getPixelRatio: () => 1, capabilities: { getMaxAnisotropy: () => 1 }, render() {}, initTexture() {} };
+}
+// Bağlam kaybı (iPhone'da arka plandayken bellek için GPU bağlamı düşürülebilir): three.js geri gelince kendini yeniden kurar.
+let baglamKayip = false, kayipZaman = 0;
+canvas.addEventListener("webglcontextlost", (e) => {
+  e.preventDefault(); baglamKayip = true; canvas.style.visibility = "hidden";   // boş (beyaz) tuval görünmesin
+  clearTimeout(kayipZaman);
+  kayipZaman = setTimeout(() => { if (baglamKayip) { const k = $("grafikUyari"); k.textContent = Y("grafikKayip"); k.classList.remove("gizli"); } }, 3500);
+});
+canvas.addEventListener("webglcontextrestored", () => {
+  baglamKayip = false; clearTimeout(kayipZaman); $("grafikUyari").classList.add("gizli"); canvas.style.visibility = "";
+  pikselAyarla();
+});
 // Kalite: piksel sayısını sınırla (4K ekranlarda ve telefonlarda gereksiz yük olmasın)
 const MAX_PIKSEL = 2.2e6;
 let pikselDegisti = () => {};
@@ -566,6 +584,8 @@ function jiroskop(e) {
   egim.hx = THREE.MathUtils.clamp(e.gamma / 28, -1, 1);
   egim.hy = THREE.MathUtils.clamp((e.beta - betaTaban) / 22, -1, 1);
 }
+// Dokunmatik cihaz mı? (masaüstünde "telefonu eğ" demenin anlamı yok)
+const DOKUNMATIK = (navigator.maxTouchPoints || 0) > 0 || matchMedia("(pointer:coarse)").matches;
 let jiroAcik = false;
 function jiroBaslat() {
   if (jiroAcik) return; jiroAcik = true;
@@ -606,6 +626,8 @@ const simdiki = () => caliciler[aktifC];
 // iPhone'da audio.volume değiştirilemiyor; bu yüzden ses Web Audio kazancıyla kısılıp açılıyor.
 let sesBaglam = null; const kazanc = [null, null];
 function sesKur() {
+  // iPhone: sessiz düğmesi açıkken de müzik çalsın (Safari 16.4+)
+  try { navigator.audioSession && navigator.audioSession.type !== "playback" && (navigator.audioSession.type = "playback"); } catch (e) {}
   if (!sesBaglam) {
     try {
       sesBaglam = new (window.AudioContext || window.webkitAudioContext)();
@@ -687,6 +709,14 @@ $("sarkiAd").onclick = () => {
   });
   p.append(ul);
 };
+// Sekmeye/uygulamaya geri dönünce (iPhone'da kilit ekranı, arama vs.) ses bağlamı askıda kalabiliyor.
+function sesiCanlandir() {
+  if (sesBaglam && sesBaglam.state !== "running") sesBaglam.resume().catch(() => {});
+  if (istenen && muzikBasladi && simdiki().paused && simdiki().src) simdiki().play().then(() => calarDurum(true)).catch(() => {});
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { onceki = performance.now(); sesiCanlandir(); } });
+addEventListener("pageshow", (e) => e.persisted && sesiCanlandir());
+addEventListener("pointerdown", () => { if (sesBaglam && sesBaglam.state !== "running") sesiCanlandir(); });
 function muzikBaslat(sira) {
   if (!liste.length) return;
   sesKur(); istenen = true; muzikBasladi = true;
@@ -878,7 +908,7 @@ async function anilar() {
     tween(2.2, (k) => { m.rotation.y = r0 * (1 - k); m.rotation.z = z0 * (1 - k); });
     await kameraGit(new THREE.Vector3(p.x * 0.85, p.y * 0.85 - 0.12, p.z + d), new THREE.Vector3(p.x, p.y - 0.12, p.z), sira === 0 ? 3 : 2.4, yumusak, 0.45);
     m.userData.odak = true; m.add(hale);
-    if (sira > 0) $("fotoIpucu").style.opacity = 0;
+    if (sira > 1) $("fotoIpucu").style.opacity = 0;
     mesgul = false;
   };
   dokunmaDinleyici = ({ kaydir }) => git(kaydir > 0 ? sira - 1 : sira + 1);
@@ -1068,11 +1098,12 @@ addEventListener("resize", () => {
 // ───────────── başla ─────────────
 (async () => {
   document.querySelector(".ust-tarih").textContent = Y("ustTarih");
-  $("fotoIpucu").textContent = Y("fotoIpucu");
+  $("fotoIpucu").textContent = DOKUNMATIK ? Y("fotoIpucu") : Y("fotoIpucuMasaustu") || Y("fotoIpucu");
   document.querySelector(".mektup-tarih").textContent = Y("mektupTarih");
   $("devam").textContent = Y("mektupDevam");
   $("tekrar").textContent = Y("bastanIzle");
   $("kuponlar").textContent = Y("finalKuponlar");
+  $("grafikUyari").onclick = () => location.reload();
   try { await Promise.all(["60px Caveat", "150px 'Great Vibes'", "italic 24px 'Playfair Display'"].map((f) => document.fonts.load(f))); } catch (e) {}
   zarfKur();
   requestAnimationFrame(dongu);
@@ -1081,7 +1112,7 @@ addEventListener("resize", () => {
   $("kapiYazi").textContent = Y("kapiYazi"); $("kapiAlt").textContent = Y("kapiAlt");
   yk.classList.add("hazir");
   await new Promise((r) => yk.addEventListener("pointerup", function f() { yk.removeEventListener("pointerup", f); r(); }));
-  jiroBaslat(); titre(20);
+  titre(20);
   if (simdi() < acilis ? C.bekleyisteMuzik !== false : true) muzikBaslat();
   yk.classList.add("gizli"); setTimeout(() => yk.remove(), 1500);
   // Önizleme için: ?tarih=2027-01-03&adim=anilar | mektup | final

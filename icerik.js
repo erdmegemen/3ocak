@@ -149,6 +149,8 @@ window.ICERIK = {
     gunEtiketleri: { yarisma: "1 Ocak", hafiza: "2 Ocak", yildiz: "3 Ocak" }, // (ek oyunun etiketi kendi bloğunda)
     kuponlarButonu: "kuponlar",
     fotoIpucu: "dokun · kaydır · telefonu eğ",
+    fotoIpucuMasaustu: "dokun · kaydır",       // bilgisayarda (eğme yok)
+    grafikKayip: "Görüntü bir an takıldı. Yenilemek için dokun.",
     mektupTarih: "3 Ocak 2027",
     mektupDevam: "devam",
     bastanIzle: "baştan izle",
