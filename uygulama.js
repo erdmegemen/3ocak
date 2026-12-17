@@ -1053,7 +1053,8 @@ async function giris() {
 const anilarKart = [];
 let anilarTus = null;   // bilgisayarda ok tuşlarıyla gezinme
 addEventListener("keydown", (e) => {
-  if (asama !== "anilar" || !anilarTus || (e.target.closest && e.target.closest("button, input"))) return;
+  if (asama !== "anilar" || !anilarTus || !e.target.closest || e.target.closest("input, .panel")) return;
+  if ((e.key === " " || e.key === "Enter") && e.target.closest("button")) return;   // odaktaki düğmenin kendi işi
   if (["ArrowRight", " ", "Enter"].includes(e.key)) anilarTus(1);
   else if (e.key === "ArrowLeft") anilarTus(-1);
 });
