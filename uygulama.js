@@ -1817,6 +1817,7 @@ function ev() {
     $("evDonBtn").textContent = Y("evDon");
     $("evDonBtn").onclick = () => { if (asama === "anilar" || (asama === "final" && finalEvden)) { katman("fotoKatman", false); katman("duzAnilar", false); ev(); } };
   }
+  if (ilk) { zarflarKur(); birlikteYaz(); }
   gelecekGoster($("evKatman"));
   katman("evKatman", true);
   // Anılar açılınca fotoğraflar beklenmesin (büyük JPG'lerde boş ekran kalmasın): ana ekrandayken arkada hazırlanır
@@ -1853,17 +1854,82 @@ $("gelecekBtn").onclick = (e) => {
     b.classList.remove("sallan"); void b.offsetWidth; b.classList.add("sallan"); titre([15, 40, 15]);
     return notGoster(Y("gelecekErken"));
   }
+  mektupPanelAc(tarihYaz(gmZaman), [GM.baslik, ...(GM.metin || [])]);
+};
+// geleceğe mektup ve "şu an aç" zarfları aynı kâğıt paneli kullanır (geri hareketi ve dışarı dokunma zaten bağlı)
+function mektupPanelAc(ust, satirlar) {
   const m = $("gelecekMetin"); m.innerHTML = "";
-  [GM.baslik, ...(GM.metin || [])].filter((x) => String(x || "").trim()).forEach((x, i) => {
+  satirlar.filter((x) => String(x || "").trim()).forEach((x) => {
     const p = document.createElement("p"); p.textContent = x; p.className = "gor"; m.append(p);
   });
-  $("gelecekTarih").textContent = tarihYaz(gmZaman);
+  $("gelecekTarih").textContent = ust || "";
   $("gelecekKatman").classList.remove("gizli");
   $("gelecekKatman").querySelector(".mektup").scrollTop = 0;
-};
+}
 const gelecekKapat = () => $("gelecekKatman").classList.add("gizli");
 $("gelecekKapat").onclick = gelecekKapat;
 $("gelecekKatman").addEventListener("click", (e) => e.target === e.currentTarget && gelecekKapat());
+
+// ───────────── "şu an aç" zarfları (ana ekranda; liste boşsa hiç görünmez) ─────────────
+const ZARF_ANAHTAR = ON + "3ocak-zarflar";
+const zarfAdi = (z, i) => String(z.baslik || "").trim() || "#" + (i + 1);
+const ZARFLAR = (Array.isArray(C.acZarflari) ? C.acZarflari : []).filter((z) => z && (z.metin || []).some((x) => String(x).trim()));
+const acilanZarflar = () => { try { const a = JSON.parse(kayitOku(ZARF_ANAHTAR) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+function zarflarKur() {
+  if (!ZARFLAR.length) return;
+  const sira = $("evZarfSira"), acilan = acilanZarflar();
+  $("evZarflarBaslik").textContent = Y("evZarflar");
+  $("evZarflarBaslik").hidden = !Y("evZarflar");
+  ZARFLAR.forEach((z, i) => {
+    const ad = zarfAdi(z, i);
+    const b = document.createElement("button"); b.type = "button"; b.className = "ev-zarf";
+    b.innerHTML = `<span class="ev-zarf-ikon"></span><span class="ev-zarf-ad"></span>`;
+    b.firstChild.textContent = z.ikon || "✉️"; b.lastChild.textContent = String(z.baslik || "").trim() || "✉️";
+    const isaretle = (acik) => {
+      b.classList.toggle("yeni", !acik);
+      b.setAttribute("aria-label", acik && Y("zarfAcildi") ? `${b.lastChild.textContent} · ${Y("zarfAcildi")}` : b.lastChild.textContent);
+    };
+    isaretle(acilan.includes(ad));
+    b.onclick = () => {
+      titre(8);
+      const a = acilanZarflar(); if (!a.includes(ad)) { a.push(ad); kayitYaz(ZARF_ANAHTAR, JSON.stringify(a)); }
+      isaretle(true);
+      mektupPanelAc(z.ikon || "", [z.baslik, ...(z.metin || [])]);
+    };
+    sira.append(b);
+  });
+  $("evZarflar").hidden = false; $("evKatman").classList.add("ev-ekli");
+}
+
+// ───────────── birlikte sayacı (ana ekranda başlığın altında; tarih boşsa görünmez) ─────────────
+const BR = C.birlikte || {};
+const brBas = (() => { const m = String(BR.tarih || "").match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); return m ? [+m[1], +m[2], +m[3]] : null; })();
+function birlikteSure() {
+  const t = new Date(simdi() + 3 * 3600e3);                 // İstanbul'un bugünü (UTC+3, yaz saati yok)
+  const [ty, tm, td] = [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()], [sy, sm, sd] = brBas;
+  const gun = Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(sy, sm - 1, sd)) / 864e5);
+  // tam ay sayısı, sonra son "ay dönümünden" (31'i olmayan ayda ayın son günü) bu yana geçen gün
+  const ay = (ty - sy) * 12 + (tm - sm) - (td < sd ? 1 : 0);
+  const ayGunu = new Date(Date.UTC(sy, sm + ay, 0)).getUTCDate();
+  const g = Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(sy, sm - 1 + ay, Math.min(sd, ayGunu))) / 864e5);
+  const y = Math.floor(ay / 12), a = ay % 12;
+  const bir = (C.yazilar || {}).birlikteBirimler || ["yıl", "ay", "gün"];
+  const sure = [[y, bir[0]], [a, bir[1]], [g, bir[2]]].filter(([n]) => n > 0).map(([n, b]) => `${n} ${b || ""}`.trim()).join(" ") || `0 ${bir[2] || ""}`.trim();
+  return { gun, sure };
+}
+let brGun = null;
+function birlikteYaz() {
+  if (!brBas || !String(BR.yazi || BR.uzun || "").trim()) return;
+  const s = birlikteSure();
+  if (!(s.gun >= 0) || s.gun === brGun) return;
+  brGun = s.gun;
+  const dl = (x) => String(x || "").replace(/\{(\w+)\}/g, (_, k) => s[k] ?? "");
+  $("evBirlikteYazi").textContent = dl(BR.yazi);
+  $("evBirlikteUzun").textContent = dl(BR.uzun);
+  $("evBirlikteUzun").hidden = !$("evBirlikteUzun").textContent.trim();
+  $("evBirlikte").hidden = false; $("evKatman").classList.add("ev-ekli");
+}
+if (brBas) setInterval(() => asama === "ev" && birlikteYaz(), 30e3);   // gece yarısı kendiliğinden bir gün artar
 
 // ───────────── döngü ─────────────
 let onceki = performance.now();

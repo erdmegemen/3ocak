@@ -268,6 +268,39 @@ body{color:var(--yazi);font-family:var(--serif);overflow:hidden;-webkit-tap-high
 #gelecekKatman{z-index:8}
 .gelecek-mektup{max-height:84vh;max-height:min(84dvh,calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));cursor:auto;padding-top:40px}
 .gelecek-mektup .kapat{background:radial-gradient(circle,rgba(0,0,0,.06) 0 17px,transparent 17.5px);color:var(--murekkep)}
+/* ana ekran eklentileri: birlikte sayacı ve "şu an aç" zarfları (içerik boşsa hiç görünmez) */
+.ev-birlikte{margin-top:8px;color:var(--altin);opacity:.9;display:flex;flex-direction:column;align-items:center;gap:2px}
+#evAlt:empty + .ev-birlikte{margin-top:2px}
+.ev-birlikte small{font-size:.8em;opacity:.75;color:var(--yazi);letter-spacing:.03em}
+.ev-zarflar{margin-top:16px;width:min(92vw,420px);display:flex;flex-direction:column;align-items:center;gap:6px}
+.ev-zarflar-baslik{font:italic 13px var(--serif);letter-spacing:.14em;opacity:.7}
+.ev-zarf-sira{display:flex;gap:8px;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:6px 4px;pointer-events:auto;touch-action:pan-x;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent);mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent)}
+.ev-zarf-sira::-webkit-scrollbar{display:none}
+.ev-zarf:first-child{margin-left:auto}.ev-zarf:last-child{margin-right:auto}
+.ev-zarf{position:relative;flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:12px;cursor:pointer;
+  color:var(--murekkep);font:italic 14px var(--serif);letter-spacing:.02em;white-space:nowrap;border:0;
+  background:linear-gradient(180deg,#f8efdc,#ead9b9);box-shadow:0 6px 16px rgba(0,0,0,.3),inset 0 0 0 1px rgba(180,150,100,.35);transition:transform .15s,opacity .4s}
+.ev-zarf:active{transform:scale(.96)}
+.ev-zarf-ikon{font-style:normal;font-size:16px}
+.ev-zarf:not(.yeni){opacity:.78}
+.ev-zarf.yeni::after{content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#a8323e;box-shadow:0 0 0 1.5px rgba(248,239,220,.9);
+  animation:zarfNabiz 2.6s ease-in-out infinite}
+@keyframes zarfNabiz{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+.gelecek-mektup .mektup-tarih:empty{display:none}
+@media (orientation:landscape) and (max-height:520px){
+  .ev-zarflar{margin-top:8px;width:min(94vw,640px);flex-direction:row;justify-content:center;gap:8px}
+  .ev-zarflar-baslik{font-size:12px;flex:none}
+  .ev-zarf-sira{padding:2px 4px}
+  .ev-birlikte{margin-top:4px;flex-direction:row;gap:8px;align-items:baseline}
+  .ev-birlikte small::before{content:"· ";opacity:.7}
+  #evKatman.ev-ekli .final-btnler .ince-btn{margin-top:2.5vh}   /* zarflar/sayaç görünürse yer açılsın */
+  #evKatman.ev-ekli .gelecek-btn{margin-top:8px}
+}
+@media (orientation:portrait) and (max-height:700px){
+  .ev-zarflar{margin-top:10px}
+}
+@media (prefers-reduced-motion:reduce){ .ev-zarf.yeni::after{animation:none} }
 /* ── WebGL yoksa: sade sürüm ── */
 .duz-ipuclari{display:none}
 html.duz #sahne{display:none}

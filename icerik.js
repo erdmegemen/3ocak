@@ -183,6 +183,20 @@ window.ICERIK = {
   // Tarih ve metin boşsa hiç görünmez. Örnek: tarih: "2028-01-03", baslik: "Bir yıl sonra", metin: ["…", "…"]
   gelecekMektup: { tarih: "", baslik: "", metin: [] },
 
+  // "ŞU AN AÇ" ZARFLARI (isteğe bağlı): ana ekranda düğmelerin altında küçük zarflar; dokununca mektup gibi açılır.
+  // Açılan zarfın üstündeki kırmızı nokta kaybolur. Liste boşsa hiç görünmez. Örnek:
+  //   acZarflari: [
+  //     { baslik: "Beni özlediğinde", metin: ["…", "…"], ikon: "💌" },
+  //     { baslik: "Uyuyamadığında", metin: ["…"], ikon: "🌙" },
+  //   ],
+  acZarflari: [],
+
+  // BİRLİKTE SAYACI (isteğe bağlı): tarih yazılırsa (YYYY-MM-DD) ana ekranda başlığın altında kaç gündür birlikte
+  // olduğunuz yazar, her gün kendiliğinden artar. Tarih boşsa görünmez.
+  //   {gun} → toplam gün · {sure} → "1 yıl 3 ay 12 gün" gibi
+  //   uzun: ikinci, daha küçük satır (boşsa görünmez). Örnek: tarih: "2024-05-17", uzun: "{sure}"
+  birlikte: { tarih: "", yazi: "{gun} gündür birlikteyiz", uzun: "" },
+
   // ── SİTEDEKİ DİĞER KÜÇÜK YAZILAR ── ({...} olanlara otomatik değer gelir)
   yazilar: {
     kapiYazi: "Sana bir şey hazırladım",
@@ -287,5 +301,10 @@ window.ICERIK = {
     vakitGeldiNot: "Vakit geldi ♥ zarfın hazır",  // o an bir oyun açıksa
     bastanEmin: "emin misin? tekrar dokun",   // "baştan izle"ye ilk dokunuşta
     evFinal: "İyi ki doğdun",                 // ana ekranda: final kalbini yeniden izle
+
+    // ana ekran eklentileri
+    evZarflar: "şu an aç",                    // "şu an aç" zarflarının üstündeki küçük başlık (boşsa görünmez)
+    zarfAcildi: "açıldı",                     // açılmış zarfın ekran okuyucu etiketi
+    birlikteBirimler: ["yıl", "ay", "gün"],   // {sure} içinde: "1 yıl 3 ay 12 gün"
   },
 };
