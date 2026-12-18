@@ -65,7 +65,7 @@ body{color:var(--yazi);font-family:var(--serif);overflow:hidden;-webkit-tap-high
 
 /* mektup */
 #mektupKatman{background:rgba(5,6,14,.35)}
-.mektup{position:relative;width:min(92vw,540px);max-height:82vh;overflow:auto;padding:46px clamp(24px,7vw,46px) 34px;color:var(--murekkep);
+.mektup{position:relative;width:min(92vw,540px);max-height:82vh;max-height:min(82dvh,calc(100dvh - 60px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));overscroll-behavior:contain;overflow:auto;padding:46px clamp(24px,7vw,46px) 34px;color:var(--murekkep);
   text-align:left;border-radius:3px;touch-action:pan-y;
   background:
     radial-gradient(ellipse at 20% 0%,rgba(255,255,255,.7),transparent 60%),
@@ -250,7 +250,7 @@ body{color:var(--yazi);font-family:var(--serif);overflow:hidden;-webkit-tap-high
 .ev-don{position:fixed;z-index:5;left:calc(12px + env(safe-area-inset-left));min-height:40px;top:calc(12px + env(safe-area-inset-top));padding:8px 16px;border-radius:999px;cursor:pointer;
   background:rgba(10,12,24,.6);border:1px solid rgba(240,210,154,.35);color:var(--altin);font:italic 14px var(--serif);transition:opacity .8s}
 @media (orientation:landscape) and (max-height:520px){
-  #mektupKatman .mektup{max-height:76vh}
+  #mektupKatman .mektup{max-height:76vh;max-height:min(76dvh,calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
   .mektup-ipucu{margin-top:8px}
   .ev-menu{width:min(94vw,640px);margin-top:2vh;flex-wrap:nowrap}
   .ev-menu .ev-btn{flex:1 1 0}
@@ -263,7 +263,7 @@ body{color:var(--yazi);font-family:var(--serif);overflow:hidden;-webkit-tap-high
 .gelecek-btn.kilit{opacity:.6}
 .gelecek-ikon{font-style:normal}
 #gelecekKatman{z-index:8}
-.gelecek-mektup{max-height:84vh;cursor:auto;padding-top:40px}
+.gelecek-mektup{max-height:84vh;max-height:min(84dvh,calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));cursor:auto;padding-top:40px}
 .gelecek-mektup .kapat{background:radial-gradient(circle,rgba(0,0,0,.06) 0 17px,transparent 17.5px);color:var(--murekkep)}
 /* ── WebGL yoksa: sade sürüm ── */
 .duz-ipuclari{display:none}
@@ -474,3 +474,7 @@ html.duz #zarfKatman.aciliyor{visibility:visible}
   .ev-menu .ev-btn{flex:1 1 0;padding:20px 8px 16px;font-size:17px}
   .ev-ikon{font-size:30px}
 }
+
+/* iPhone: mühre basılı tutarken uzun basma menüsü/büyüteç çıkmasın */
+body{-webkit-touch-callout:none}
+.sir-girdi{-webkit-user-select:text;user-select:text}
