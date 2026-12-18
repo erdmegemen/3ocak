@@ -169,6 +169,7 @@
       const S = oturumAc(null, "kupon");
       S.p.append(el("p", "kazandin kucuk", kac(Y("kuponZaten"))));
       const k = kuponKart(kupon, no); k.classList.add("damgali", "sabit"); S.p.append(k);
+      const u = kullanimi(id); if (u) kullanildiDamga(k, u.t);
       const btn = el("div", "btn-sira");
       const tekrar = el("button", "ince-btn", kac(Y("tekrarOyna"))); tekrar.onclick = () => g.oyna(g.o, () => kazan(id));
       const tamam = el("button", "ince-btn altin", kac(Y("kuponTamam"))); tamam.onclick = panelKapat;
@@ -220,14 +221,104 @@
       `<div class="kupon-muhur"><span>${kac(Y("kuponMuhur"))}</span></div>`;
     return d;
   }
-  function kuponlariGoster(geri) {
+  // ── kupon cüzdanı ──
+  // Kullanılan kuponlar ayrı saklanır: [{ id, t }] (t: kullanıldığı an). Kupon listesine dokunulmaz.
+  const KULLAN = ON + "3ocak-kupon-kullanildi";
+  const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+  const trTarih = (t) => {
+    // Türkiye saatiyle "5 Ocak" (cihazın saat dilimi ne olursa olsun)
+    const d = new Date(+t + 3 * 3600e3);
+    return isNaN(d) ? "" : d.getUTCDate() + " " + AYLAR[d.getUTCMonth()];
+  };
+  const kullanimi = (id) => oku(KULLAN).find((x) => x && x.id === id);
+  const kullanildiYaz = (id, t) => { const l = oku(KULLAN).filter((x) => x && x.id !== id); if (t) l.push({ id, t }); yaz(KULLAN, l); };
+  // Kupona "KULLANILDI · 5 Ocak" kauçuk damgası
+  function kullanildiDamga(kart, t, canli) {
+    kart.querySelectorAll(".kupon-kullanildi").forEach((x) => x.remove());
+    kart.classList.toggle("kullanildi", !!t);
+    if (!t) return;
+    const d = el("div", "kupon-kullanildi" + (canli ? " yeni" : ""), `<span><b>${kac(Y("kuponKullanildi"))}</b><small>${kac(trTarih(t))}</small></span>`);
+    d.setAttribute("aria-hidden", "true");
+    kart.append(d);
+  }
+  const kuponEtiket = (x, no) => {
+    const k = kullanimi(x.id);
+    return k ? Y("kuponAriaKullanildi", { baslik: x.baslik, no, tarih: trTarih(k.t) }) : Y("kuponAria", { baslik: x.baslik, no });
+  };
+  function kuponlariGoster(geri, odakId) {
     const S = oturumAc(Y("kuponlarBaslik"), "kuponlar");
     const k = oku(KUPON);
-    if (!k.length) S.p.append(el("p", "panel-alt", kac(Y("kuponYok"))));
-    const liste = el("div", "kupon-liste"); S.p.append(liste);
-    k.forEach((x, i) => { const c = kuponKart(x, i + 1); c.classList.add("damgali", "sabit"); c.style.setProperty("--i", i); liste.append(c); });
-    if (k.length) S.p.append(el("p", "panel-alt", kac(Y("kuponKullan"))));
+    if (!k.length) {
+      const bos = el("div", "kupon-bos");
+      bos.append(el("div", "kupon-liste"), el("p", "panel-alt", kac(Y("kuponYok"))));
+      bos.firstChild.setAttribute("aria-hidden", "true");
+      if (Y("kuponYokAlt")) bos.append(el("p", "panel-alt kucuk", kac(Y("kuponYokAlt"))));
+      S.p.append(bos);
+    }
+    const liste = el("div", "kupon-liste");
+    if (k.length) S.p.append(liste);
+    // Kullanılmamışlar üstte (kazanma sırasıyla), kullanılanlar altta (kullanma sırasıyla). № hep kazanma sırası.
+    const sirali = k.map((x, i) => ({ x, no: i + 1, u: kullanimi(x.id) }))
+      .sort((a, b) => (!!a.u - !!b.u) || (a.u && b.u ? a.u.t - b.u.t : a.no - b.no));
+    let odak = null;
+    sirali.forEach(({ x, no, u }, i) => {
+      const c = kuponKart(x, no); c.classList.add("damgali", "sabit", "secilir"); c.style.setProperty("--i", i);
+      if (u) kullanildiDamga(c, u.t);
+      c.setAttribute("role", "button"); c.tabIndex = 0;
+      c.setAttribute("aria-label", kuponEtiket(x, no));
+      const ac = () => { if (!S.canli()) return; titre(8); kuponOdak(x, no, geri); };
+      c.onclick = ac;
+      c.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ac(); } };
+      if (odakId && odakId === x.id) odak = c;
+      liste.append(c);
+    });
+    if (k.length) S.p.append(el("p", "panel-alt", kac(Y("kuponDokunIpucu") || Y("kuponKullan"))));
     if (typeof geri === "function") { const g = el("button", "ince-btn", kac(Y("geri"))); g.onclick = geri; S.p.append(g); }
+    if (odak) requestAnimationFrame(() => { try { odak.focus({ preventScroll: true }); } catch (e) {} odak.scrollIntoView({ block: "nearest" }); });
+  }
+  // Tek kupon, büyük: ekran görüntüsü almaya uygun. "kullandım" → "emin misin?" → damga. "geri al" ile geri alınır.
+  function kuponOdak(x, no, geri) {
+    const S = oturumAc(Y("kuponlarBaslik"), "kupon-odak");
+    const sahne = el("div", "kupon-odak-sahne"); S.p.append(sahne);
+    const kart = kuponKart(x, no); kart.classList.add("damgali", "sabit"); sahne.append(kart);
+    kart.setAttribute("role", "img");
+    const ipucu = el("p", "panel-alt kupon-odak-ipucu"); S.p.append(ipucu);
+    const durum = el("p", "gizli-yazi"); durum.setAttribute("aria-live", "polite"); S.p.append(durum);
+    const sira = el("div", "btn-sira kupon-odak-btn"); S.p.append(sira);
+    const ana = el("button", "ince-btn altin"), don = el("button", "ince-btn", kac(Y("kuponlaraDon") || Y("geri")));
+    don.onclick = () => kuponlariGoster(geri, x.id);
+    sira.append(ana, don);
+    let eminMi = false, eminZaman = null;
+    const ciz = (canli) => {
+      const u = kullanimi(x.id);
+      kullanildiDamga(kart, u && u.t, canli);
+      kart.setAttribute("aria-label", kuponEtiket(x, no));
+      ipucu.textContent = u ? Y("kuponKullanildiNot", { tarih: trTarih(u.t) }) : Y("kuponKullan");
+      ana.textContent = u ? Y("kuponGeriAl") : Y("kuponKullandim");
+      ana.classList.toggle("altin", !u); ana.classList.remove("emin");
+      ana.removeAttribute("aria-describedby");
+      eminMi = false; clearTimeout(eminZaman);
+    };
+    ana.onclick = () => {
+      if (!S.canli()) return;
+      const u = kullanimi(x.id);
+      if (u) {                                    // yanlışlıkla basıldıysa: geri al
+        kullanildiYaz(x.id, 0); titre(10); ciz(false);
+        durum.textContent = Y("kuponGeriAlindi"); return;
+      }
+      if (!eminMi) {                              // ilk dokunuş: onay iste
+        eminMi = true; titre(8);
+        ana.textContent = Y("kuponEmin"); ana.classList.add("emin");
+        eminZaman = setTimeout(() => { if (S.canli() && eminMi) ciz(false); }, 4000);
+        return;
+      }
+      kullanildiYaz(x.id, simdiFn()); ciz(true);
+      titre([40, 30, 20]);
+      const [px, py] = merkez(kart); kalp(px, py, 8);
+      durum.textContent = Y("kuponKullanildiNot", { tarih: trTarih(kullanimi(x.id).t) });
+    };
+    ciz(false);
+    requestAnimationFrame(() => { try { ana.focus({ preventScroll: true }); } catch (e) {} });
   }
   function kuponButonu(S, bitir) {
     const b = el("button", "ince-btn altin parla", kac(Y("kuponunuAl")));
@@ -800,7 +891,11 @@
       const eski = rekorOku("kalpler-seri"), yeniRekor = enSeri > eski && eski > 0;
       if (enSeri > eski) rekorYaz("kalpler-seri", enSeri);
       await bekle(700); if (!S.canli()) return;
-      bilgi.remove();
+      // Boş kalan oyun alanı söner ve yer kaplamaz: sonuç yazısı + kupon düğmesi ortada kalır.
+      cv.classList.add("sonuyor");
+      await bekle(azHareket ? 0 : 420); if (!S.canli()) return;
+      bilgi.remove(); cv.remove();
+      S.p.classList.add("kalpler-bitti");
       sonuc.append(el("p", "tepki gor", kac(o.bitti)));
       if (enSeri >= 3 && Y("kalplerEnSeri")) {
         const s = el("p", "oyun-istatistik", kac(Y("kalplerEnSeri", { n: enSeri })));
@@ -951,7 +1046,7 @@
 
   window.resimKucuk = resimKucuk;
   window.OYUN = {
-    gunleriCiz, kuponlariGoster: (geri) => kuponlariGoster(geri), panelAc, panelKapat, kuponSayisi: () => oku(KUPON).length,
+    gunleriCiz, kuponlariGoster: (geri) => kuponlariGoster(typeof geri === "function" ? geri : null), panelAc, panelKapat, kuponSayisi: () => oku(KUPON).length,
     oyunlarPaneli, sirlarPaneli: (geri) => sirlarPaneli(geri), sirVar: () => SIRLAR.length > 0, sirSayisi: () => acikSirlar().length,
   };
 })();

@@ -287,5 +287,18 @@ window.ICERIK = {
     vakitGeldiNot: "Vakit geldi ♥ zarfın hazır",  // o an bir oyun açıksa
     bastanEmin: "emin misin? tekrar dokun",   // "baştan izle"ye ilk dokunuşta
     evFinal: "İyi ki doğdun",                 // ana ekranda: final kalbini yeniden izle
+
+    // kupon cüzdanı
+    kuponDokunIpucu: "Bir kupona dokun, büyüsün. Ekran görüntüsünü bana göster 😌",  // kupon listesinin altında
+    kuponKullandim: "kullandım ✓",            // büyük kupon görünümünde
+    kuponEmin: "emin misin? tekrar dokun",    // "kullandım"a ilk dokunuşta
+    kuponKullanildi: "KULLANILDI",            // kırmızı damga
+    kuponKullanildiNot: "Kullanıldı · {tarih} ♥",
+    kuponGeriAl: "geri al",                   // yanlışlıkla basıldıysa damgayı kaldırır
+    kuponGeriAlindi: "Damga kaldırıldı, kupon yine geçerli ♥",
+    kuponlaraDon: "‹ kuponlar",
+    kuponAria: "{baslik} kuponu, № {no}. Büyütmek için dokun",
+    kuponAriaKullanildi: "{baslik} kuponu, № {no}, {tarih} tarihinde kullanıldı",
+    kuponYokAlt: "Her oyunun sonunda bir kupon saklı 🎟️",
   },
 };
