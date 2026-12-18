@@ -16,8 +16,11 @@
 .sonra.gor{opacity:.9!important;transform:none;pointer-events:auto}
 .btn-sira{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .btn-sira .ince-btn{margin:22px 0 0}
-.ince-btn.parla{opacity:.95;animation:parla 2.2s ease-in-out infinite}
-@keyframes parla{0%,100%{box-shadow:0 0 0 0 rgba(240,210,154,0)}50%{box-shadow:0 0 18px 2px rgba(240,210,154,.35)}}
+/* parıltı: gölge sabit, yalnızca katmanın opaklığı canlanır (her karede yeniden boyama yok) */
+.ince-btn.parla{opacity:.95;position:relative}
+.ince-btn.parla::after,.secenek.ipucu::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:0;
+  box-shadow:0 0 18px 2px rgba(240,210,154,.35);animation:parla 2.2s ease-in-out infinite}
+@keyframes parla{50%{opacity:1}}
 
 /* kutlama: panelin üstünde yükselen kalpler */
 .kutlama{position:fixed;inset:0;z-index:8;pointer-events:none;overflow:hidden}
@@ -279,13 +282,14 @@
 .ilerleme span.simdi{transform:scaleY(1.6)}
 .ilerleme span.dolu,.ilerleme span.simdi.dolu{background:var(--gul)}
 .ilerleme span.kacti,.ilerleme span.simdi.kacti{background:rgba(240,210,154,.4)}
-.secenek.ipucu{border-color:rgba(240,210,154,.6);animation:ipucuParla 1.6s ease-in-out infinite}
-@keyframes ipucuParla{0%,100%{box-shadow:0 0 0 0 rgba(240,210,154,0)}50%{box-shadow:0 0 16px 1px rgba(240,210,154,.4)}}
+.secenek.ipucu{border-color:rgba(240,210,154,.6);position:relative}
+.secenek.ipucu::after{box-shadow:0 0 16px 1px rgba(240,210,154,.4);animation-duration:1.6s}
 
 /* hafıza: mod seçimi, en iyi skor, kısa geri bildirimler */
 .hafiza-mod{display:inline-flex;margin:2px auto 6px;padding:3px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(240,210,154,.18)}
-.hafiza-mod button{min-height:32px;padding:4px 14px;border:0;border-radius:999px;background:none;color:var(--yazi);font:italic 13px var(--serif);cursor:pointer;opacity:.6;
+.hafiza-mod button{position:relative;min-height:32px;padding:4px 14px;border:0;border-radius:999px;background:none;color:var(--yazi);font:italic 13px var(--serif);cursor:pointer;opacity:.6;
   touch-action:manipulation;transition:background .3s,opacity .3s,color .3s}
+.hafiza-mod button::before{content:"";position:absolute;inset:-6px -2px}  /* dokunma alanı 44px */
 .hafiza-mod button.secili{background:rgba(240,210,154,.16);color:var(--altin);opacity:1}
 .hafiza-bilgi{flex-wrap:wrap}
 .hafiza-bilgi .eniyi{color:var(--altin);border-color:rgba(240,210,154,.4)}
@@ -302,7 +306,8 @@
 @keyframes kartParilti{0%{opacity:1;transform:translateX(-60%)}100%{opacity:0;transform:translateX(60%)}}
 
 @media (prefers-reduced-motion:reduce){
-  .secenek.ipucu,.hafiza-ipucu.pit,.hkart.bulundu .hkart-on::after,.oyun-istatistik,.rekor{animation:none!important}
+  .secenek.ipucu::after,.ince-btn.parla::after,.hafiza-ipucu.pit,.hkart.bulundu .hkart-on::after,.oyun-istatistik,.rekor{animation:none!important}
+  .secenek.ipucu::after,.ince-btn.parla::after{opacity:.7}
 }
 @media (orientation:landscape) and (max-height:520px){
   .hafiza.az{grid-template-columns:repeat(8,1fr);width:min(100%,calc((100dvh - 170px) * 3.2))}
