@@ -184,12 +184,46 @@ const yildizlar = new THREE.Points(yGeo, yMat);
 yildizlar.frustumCulled = false;
 scene.add(yildizlar);
 
-// bulutsular
-const bulutlar = [];
-[[0x6d3fa8, -40, 20, -60, 120], [0xc9516a, 60, -30, -140, 140], [0x2f4fa8, -70, -20, -220, 160], [0xb04a8c, 40, 35, -290, 150]].forEach(([c, x, y, z, s]) => {
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: yumusakNokta, color: c, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-  sp.position.set(x, y, z); sp.scale.set(s, s * 0.7, 1); scene.add(sp); bulutlar.push(sp);
+// bulutsular: dört büyük, yumuşak renk lekesi (kameraya dönük elipsler).
+// Eskiden her biri neredeyse tüm ekranı kaplayan ayrı bir sprite'tı: her karede ekran 4 kez boyanıyordu (zayıf
+// telefonlarda karenin en pahalı kısmı). Şimdi dördü tek bir tam ekran geçişte hesaplanıyor; her lekenin ekrandaki
+// elipsi kamera hareketine göre CPU'da bulunur, gölgelendirici aynı yumuşak geçişi (eski dokunun renk duraklarını) çizer.
+const BULUT = [[0x6d3fa8, -40, 20, -60, 120], [0xc9516a, 60, -30, -140, 140], [0x2f4fa8, -70, -20, -220, 160], [0xb04a8c, 40, 35, -290, 150]]
+  .map(([c, x, y, z, s]) => ({ p: new THREE.Vector3(x, y, z), s, renk: new THREE.Color().setHex(c, THREE.LinearSRGBColorSpace).multiplyScalar(0.16) }));
+const bulutMat = new THREE.ShaderMaterial({
+  blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: false,
+  uniforms: { uM: { value: BULUT.map(() => new THREE.Vector4()) }, uR: { value: BULUT.map(() => new THREE.Vector3()) } },
+  vertexShader: `varying vec2 vP; void main(){ vP = position.xy; gl_Position = vec4(position.xy, 0., 1.); }`,
+  fragmentShader: `
+    uniform vec4 uM[4]; uniform vec3 uR[4]; varying vec2 vP;
+    void main(){
+      vec3 c = vec3(0.);
+      for (int i = 0; i < 4; i++) {
+        float r = length((vP - uM[i].xy) / uM[i].zw);
+        c += uR[i] * (r < .25 ? 1. - 2. * r : max(0., (1. - r) * .6667));   // 0→1, .25→.5, 1→0 (eski dokunun durakları)
+      }
+      gl_FragColor = vec4(c, 1.);
+    }`,
 });
+const bulutlar = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bulutMat);
+// opak listede en önce çizilir: arkasındaki fotoğraflar/zarf üstüne boyanır (eskiden derinlik testiyle aynı sonuç)
+bulutlar.frustumCulled = false; bulutlar.renderOrder = -100; bulutlar.raycast = () => {};
+scene.add(bulutlar);
+const bulutV = new THREE.Vector3();
+function bulutlariGuncelle() {
+  if (!bulutlar.visible) return;
+  const P = camera.projectionMatrix.elements, M = bulutMat.uniforms.uM.value, R = bulutMat.uniforms.uR.value;
+  let gorunen = false;
+  BULUT.forEach((b, i) => {
+    bulutV.copy(b.p).applyMatrix4(camera.matrixWorldInverse);
+    const z = -bulutV.z;
+    if (z <= camera.near) { M[i].set(0, 0, 1, 1); R[i].set(0, 0, 0); return; }
+    const m = M[i].set((P[0] * bulutV.x) / z, (P[5] * bulutV.y) / z, (P[0] * b.s * 0.5) / z, (P[5] * b.s * 0.35) / z);
+    R[i].set(b.renk.r, b.renk.g, b.renk.b);
+    if (Math.abs(m.x) < 1 + m.z && Math.abs(m.y) < 1 + m.w) gorunen = true;
+  });
+  bulutlar.material.visible = gorunen;      // hepsi ekran dışındaysa tam ekran geçiş hiç çizilmez
+}
 
 // kayan yıldızlar
 const kayanlar = [];
@@ -1428,16 +1462,20 @@ $("gelecekKatman").addEventListener("click", (e) => e.target === e.currentTarget
 let onceki = performance.now();
 const gecici = new THREE.Vector3();
 const sag = new THREE.Vector3(), yukari = new THREE.Vector3(), yon = new THREE.Vector3();
-let olcum = { n: 0, top: 0, adim: 0 };
+// Uyarlanır kalite: ~90 karelik pencerelerde ortalama kare süresine bakılır. Eskiden ilk pencere iyiyse (hafif geri sayım)
+// ölçüm sonsuza dek kapanıyordu; daha ağır sahnelerde (uçuş, final) yavaşlayan telefon hiç rahatlamıyordu. Artık ölçüm
+// sürer; üst üste iki yavaş pencerede bir kademe düşülür (tek seferlik takılmalar, ör. doku yüklemesi, saymaz).
+let olcum = { n: 0, top: 0, adim: 0, kotu: 0 };
 function uyarla(ms) {
-  if (document.hidden || olcum.adim > 2) return;
-  olcum.n++; olcum.top += ms;
+  if (document.hidden || olcum.adim >= 2) return;
+  olcum.n++; olcum.top += Math.min(ms, 100);
   if (olcum.n < 90) return;
-  const ort = olcum.top / olcum.n; olcum = { n: 0, top: 0, adim: olcum.adim };
-  if (ort < 21) { olcum.adim = 3; return; }
-  olcum.adim++;
+  const ort = olcum.top / olcum.n; olcum.n = 0; olcum.top = 0;
+  olcum.kotu = ort > 22 ? olcum.kotu + (olcum.adim === 0 && olcum.kotu === 0 && ort > 30 ? 2 : 1) : 0;   // çok yavaşsa ilk kademe hemen
+  if (olcum.kotu < 2) return;
+  olcum.kotu = 0; olcum.adim++;
   if (olcum.adim === 1) { kalite = Math.min(kalite, 1); pikselAyarla(); }
-  else if (olcum.adim === 2) { kalite = 0.75; pikselAyarla(); bulutlar.forEach((b) => (b.visible = false)); }
+  else if (olcum.adim === 2) { kalite = 0.75; pikselAyarla(); bulutlar.visible = false; }
 }
 // Çizimde üst üste hata olursa (sürücü/gölgelendirici sorunu) sade sürüme geçilir: sahneler tween'lerle ilerlemeye devam eder,
 // HTML katmanları (CSS gökyüzü, HTML zarf, fotoğraf listesi) görünür. Böylece ekran hiçbir zaman donup kalmaz.
@@ -1483,6 +1521,8 @@ function sahneCiz(now, ms, dt, t) {
   }
   camera.lookAt(rig.look);
   if (camera.fov !== rig.fov) { camera.fov = rig.fov; camera.updateProjectionMatrix(); }
+  camera.updateMatrixWorld();
+  bulutlariGuncelle();
 
   yMat.uniforms.uZaman.value = t;
   yildizlar.rotation.z = Math.sin(t * 0.02) * 0.05;
@@ -1552,8 +1592,14 @@ function sahneCiz(now, ms, dt, t) {
     if (s.t > 1.1) { scene.remove(s.l); s.l.material.dispose(); kayanlar.splice(i, 1); }
   }
   kalpleriGuncelle(dt);
+  // Oyun/şarkı paneli açıkken sahne karartılmış bir perdenin arkasında: yarı hızda çizmek yeter (panelin kendi
+  // animasyonlarına — yıldız ve kalp oyunları — zayıf telefonda pay kalsın)
+  if (panelAcik() && (cizimSayac++ & 1)) return;
   if (!baglamKayip) renderer.render(scene, camera);
 }
+let cizimSayac = 0;
+const paneller = [$("oyunPanel"), $("gelecekKatman")];
+const panelAcik = () => paneller.some((p) => p && !p.classList.contains("gizli"));
 
 addEventListener("resize", () => {
   pikselAyarla();
