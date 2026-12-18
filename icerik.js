@@ -8,6 +8,7 @@
       ?tarih=2026-12-31T23:59:50%2B03:00   saatiyle (gece yarısı geçişini denemek için)
       ?tarih=2027-01-03&adim=anilar     bir sahneye atla: anilar | mektup | final | ev (ana ekran)
       ?sifirla=1                        kayıtlı kupon, oyun, kalp sayısı ve "final görüldü" bilgisini siler
+                                        (?tarih ile birlikteyse sadece önizleme kayıtlarını; gerçek ziyarete dokunmaz)
     Önizlemede (?tarih varken) kayıtlar ayrı tutulur ("onizleme-" ön ekiyle), gerçek ziyareti etkilemez;
     üstte kırmızı bir şeritte hâlâ örnek duran içerikler listelenir (sadece önizlemede görünür).
     Final bir kez görüldükten sonraki ziyaretlerde site ana ekranla açılır; "baştan izle" her şeyi yeniden oynatır.

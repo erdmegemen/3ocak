@@ -6,10 +6,14 @@
   const Y = (k, d) => sablon((C.yazilar || {})[k], d);
   const $ = (id) => document.getElementById(id);
   const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
-  // Önizlemede (?tarih=...) kazanılanlar ayrı saklanır, gerçek ziyareti etkilemez. ?sifirla=1 hepsini siler.
+  // Önizlemede (?tarih=...) kazanılanlar ayrı saklanır, gerçek ziyareti etkilemez.
+  // ?sifirla=1 önizlemede sadece önizleme kayıtlarını, önizleme dışında gerçek kayıtları siler.
   const URLP = new URLSearchParams(location.search);
-  if (URLP.has("sifirla")) Object.keys(localStorage).filter((k) => k.includes("3ocak-")).forEach((k) => localStorage.removeItem(k));
   const ON = URLP.has("tarih") ? "onizleme-" : "";
+  // Depolama kapalıysa (gizli sekme, engelli çerezler) localStorage'a dokunmak hata fırlatabilir: oyunlar yine çalışmalı.
+  if (URLP.has("sifirla")) try {
+    Object.keys(localStorage).filter((k) => (ON ? k.startsWith(ON + "3ocak-") : k.startsWith("3ocak-"))).forEach((k) => localStorage.removeItem(k));
+  } catch (e) {}
   const KUPON = ON + "3ocak-kupon", BITTI = ON + "3ocak-oyun", SIR = ON + "3ocak-sir";
   // Saat: gunleriCiz'e verilen simdi() kullanılır; verilmediyse ?tarih=... aynı kuralla okunur.
   const tp = URLP.get("tarih");

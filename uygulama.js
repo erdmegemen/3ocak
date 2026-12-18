@@ -642,7 +642,7 @@ const kayitOku = (k) => { try { return localStorage.getItem(k); } catch (e) { re
 const kayitYaz = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 // "baştan izle": bir sonraki açılışta ana ekran yerine her şey baştan
 function bastanIzle() { try { sessionStorage.setItem("3ocak-bastan", "1"); } catch (e) {} location.reload(); }
-let toplam = +(localStorage.getItem(ANAHTAR) || 0);
+let toplam = Math.max(0, parseInt(kayitOku(ANAHTAR), 10) || 0);   // kayıt yok / bozuk / depolama kapalı → 0
 const notlar = (C.gizliNotlar || []).slice();
 let notZaman;
 window.notGoster = (y) => notGoster(y);
@@ -651,7 +651,7 @@ function notGoster(yazi) {
   clearTimeout(notZaman); notZaman = setTimeout(() => n.classList.remove("gor"), 3800);
 }
 function kalpSay() {
-  toplam++; localStorage.setItem(ANAHTAR, toplam); $("kalpSayi").textContent = toplam;
+  toplam++; kayitYaz(ANAHTAR, toplam); $("kalpSayi").textContent = toplam;
   const s = $("kalpSayac"); s.classList.remove("gizli"); s.classList.add("pit"); setTimeout(() => s.classList.remove("pit"), 200);
   const n = notlar.find((n) => n.sayi === toplam); if (n) notGoster(n.yazi);
 }
@@ -756,10 +756,11 @@ function durdur() { istenen = false; const a = simdiki(); sesTween(a, 0, 400).th
 const caliyorMu = () => !simdiki().paused && istenen;
 // ── ses seviyesi / sessiz ──
 const SES_ANAHTAR = "3ocak-ses";
-let sesKayit = JSON.parse(localStorage.getItem(SES_ANAHTAR) || '{"s":80,"m":false}');
+let sesKayit = { s: 80, m: false };
+try { const k = JSON.parse(kayitOku(SES_ANAHTAR) || "null"); if (k && isFinite(k.s)) sesKayit = { s: Math.max(0, Math.min(100, +k.s)), m: !!k.m }; } catch (e) {}
 const sesUygula = () => {
   anaSes = sesKayit.m ? 0 : Math.pow(sesKayit.s / 100, 1.6);
-  localStorage.setItem(SES_ANAHTAR, JSON.stringify(sesKayit));
+  kayitYaz(SES_ANAHTAR, JSON.stringify(sesKayit));
   if (!gecisteMi && istenen) { clearInterval(simdiki()._ti); sesVer(simdiki(), hedefSes()); }
   calar.classList.toggle("sessiz", sesKayit.m || sesKayit.s === 0);
   $("sessiz").textContent = sesKayit.m ? Y("sesiAc") : Y("sessiz");
