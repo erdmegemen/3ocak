@@ -233,3 +233,31 @@
   .gun{padding:5px 9px;gap:4px;font-size:12.5px}
   .gun-ikon{font-size:12px}
 }
+
+/* ── cila ── */
+/* boş kupon listesi: soluk, kesik çizgili bir "henüz yazılmamış" bilet */
+.kupon-liste:empty{display:block;position:relative;height:96px;margin:14px 6px 6px;border:1.5px dashed rgba(240,210,154,.28);border-radius:12px;
+  background:repeating-linear-gradient(135deg,rgba(240,210,154,.035) 0 6px,transparent 6px 12px)}
+.kupon-liste:empty::before{content:"🎟️";position:absolute;left:50%;top:50%;font-size:34px;line-height:1;transform:translate(-50%,-50%) rotate(-10deg);opacity:.35}
+.kupon-liste:empty::after{content:"";position:absolute;top:-1px;bottom:-1px;right:64px;border-left:1.5px dashed rgba(240,210,154,.2)}
+/* kuponda hafif kabartma gölgesi (maske kenarlarına dokunmadan) */
+.kupon{box-shadow:none}
+.kupon-liste .kupon,.bilet-sahne{filter:none}
+.kupon-yazi b{color:#3a2530}
+/* seçenekler ve satırlar: dokunma alanı */
+.oyun-satir,.sir-satir,.secenek{touch-action:manipulation}
+.kapat{font-family:system-ui,sans-serif;font-weight:300}
+/* yatay telefon: paneller ekranı daha iyi kullanır */
+@media (orientation:landscape) and (max-height:520px){
+  .panel{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  .panel-ic{width:min(94vw,600px);padding:16px 18px 14px;max-height:calc(100dvh - 16px)}
+  .panel-baslik{font-size:clamp(26px,8vh,34px);margin-bottom:2px}
+  .kapat{top:4px;right:6px}
+  .secenekler{grid-template-columns:1fr 1fr;gap:8px}
+  .soru{margin-bottom:12px;font-size:clamp(18px,5vh,22px)}
+  .ilerleme{margin:4px 0 10px}
+  .hafiza{grid-template-columns:repeat(6,1fr);width:min(100%,calc((100dvh - 150px) * 2.2))}
+  .kalp-tuval{min-height:150px;height:calc(100dvh - 150px)}
+  .yildiz-kutu{width:min(100%,calc(100dvh - 120px));min-width:0}
+  .kupon{min-height:84px}
+}
