@@ -262,5 +262,8 @@ window.ICERIK = {
     oyunlarBaslik: "Oyunlar",
     oyunlarKuponlar: "Aşk kuponların ({n})",
     oyunlarSirlar: "Defterdeki sırlar ({n})",
+
+    // final: kalp oluştuktan bir süre sonra beliren ipucu (ilk dokunuşta kaybolur; boşsa hiç görünmez)
+    finalDokun: "kalbe kalp göndermek için dokun",
   },
 };
