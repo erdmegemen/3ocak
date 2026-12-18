@@ -128,7 +128,7 @@
           if (!panel.classList.contains("gizli")) return;
           if (!acik) { const [x, y] = merkez(b); kalp(x, y, 4); titre(10); window.notGoster && window.notGoster(Y("kilitliOyun", { gun: g.gun })); return; }
           titre(8);
-          g.oyna(g.o, () => kazan(g.id));
+          g.oyna(g.o, bitirici(g.id));
         };
         kutu.append(b);
       });
@@ -154,10 +154,23 @@
 
   // ── kupon ──
   const oyunBul = (id) => LISTE.find((g) => g.id === id);
+  // Kazanma anında kayıt: "kuponunu al"a basmadan panel kapansa (boşluğa dokunma, 20.00'de otomatik kapanış) da
+  // oyun ✓ ve kupon kaybolmasın. ilk mi bilgisi saklanır ki kupon ekranı yine "ilk kez" gibi açılsın.
+  const onKayit = {};
+  function kaydet(id) {
+    const g = oyunBul(id); if (!g || id in onKayit) return;
+    onKayit[id] = !oku(BITTI).includes(id);
+    if (onKayit[id]) { const b = oku(BITTI); b.push(id); yaz(BITTI, b); }
+    if (g.o.kupon && !oku(KUPON).find((x) => x.id === id)) { const k = oku(KUPON); k.push({ id, ...g.o.kupon }); yaz(KUPON, k); }
+    window.OYUN.yenile && window.OYUN.yenile();
+    acilisAni = performance.now() + 1100;    // kazanınca hızlı dokunuşlar boşluğa düşüp paneli kapatmasın
+  }
+  function bitirici(id) { const f = () => kazan(id); f.kaydet = () => kaydet(id); return f; }
   async function kazan(id) {
     const g = oyunBul(id); if (!g) return;
     const kupon = g.o.kupon;
-    const ilk = !oku(BITTI).includes(id);
+    const ilk = id in onKayit ? onKayit[id] : !oku(BITTI).includes(id);
+    delete onKayit[id];
     if (ilk) { const b = oku(BITTI); b.push(id); yaz(BITTI, b); }
     if (kupon && !oku(KUPON).find((x) => x.id === id)) { const k = oku(KUPON); k.push({ id, ...kupon }); yaz(KUPON, k); }
     window.OYUN.yenile && window.OYUN.yenile();
@@ -171,7 +184,7 @@
       const k = kuponKart(kupon, no); k.classList.add("damgali", "sabit"); S.p.append(k);
       const u = kullanimi(id); if (u) kullanildiDamga(k, u.t);
       const btn = el("div", "btn-sira");
-      const tekrar = el("button", "ince-btn", kac(Y("tekrarOyna"))); tekrar.onclick = () => g.oyna(g.o, () => kazan(id));
+      const tekrar = el("button", "ince-btn", kac(Y("tekrarOyna"))); tekrar.onclick = () => g.oyna(g.o, bitirici(id));
       const tamam = el("button", "ince-btn altin", kac(Y("kuponTamam"))); tamam.onclick = panelKapat;
       btn.append(tekrar, tamam); S.p.append(btn);
       return;
@@ -321,6 +334,7 @@
     requestAnimationFrame(() => { try { ana.focus({ preventScroll: true }); } catch (e) {} });
   }
   function kuponButonu(S, bitir) {
+    if (bitir && bitir.kaydet) bitir.kaydet();
     const b = el("button", "ince-btn altin parla", kac(Y("kuponunuAl")));
     let basti = false;
     b.onclick = () => { if (basti || !S.canli()) return; basti = true; bitir(); };
@@ -1033,7 +1047,7 @@
       const acik = new Date(g.o.tarih).getTime() <= simdi, tamam = bitti.includes(g.id);
       const b = satir(kac(acik ? g.ikon : "🔒"), g.o.baslik || g.gun, g.gun, (acik ? "" : "kilit ") + (tamam ? "tamam" : ""), () => {
         if (!acik) { const [x, y] = merkez(b); kalp(x, y, 4); titre(10); window.notGoster && window.notGoster(Y("kilitliOyun", { gun: g.gun })); return; }
-        titre(8); g.oyna(g.o, () => kazan(g.id));
+        titre(8); g.oyna(g.o, bitirici(g.id));
       });
       if (tamam) b.append(el("span", "os-tik", "✓"));
     });

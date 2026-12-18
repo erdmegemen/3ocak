@@ -2113,6 +2113,11 @@ function geriKur() {
 addEventListener("pageshow", (e) => { if (e.persisted && asama !== "yukle") geriKur(); });
 function geriHareketi() {
   const oyunAcik = !$("oyunPanel").classList.contains("gizli"), gelecekAcik = !$("gelecekKatman").classList.contains("gizli");
+  // büyütülmüş ipucu fotoğrafı varken geri: siteden çıkma, fotoğrafı yerine koy
+  if (!oyunAcik && !gelecekAcik && asama === "bekle" && $("bekle").classList.contains("odakta")) {
+    try { history.pushState({ uc: 1 }, ""); } catch (e) {}
+    ipucuKartlari.forEach((k) => (k.userData.odak = false)); $("bekle").classList.remove("odakta"); return;
+  }
   if (!oyunAcik && !gelecekAcik && (asama === "ev" || asama === "bekle")) { removeEventListener("popstate", geriHareketi); geriAcik = false; history.back(); return; }
   try { history.pushState({ uc: 1 }, ""); } catch (e) {}
   if (oyunAcik) return window.OYUN && OYUN.panelKapat();
@@ -2187,6 +2192,8 @@ function onizlemeUyarisi() {
   let devam = DEVAM;
   if (bastanSecildi) { devam = null; akisSil(); bekleyisModu = true; if (liste.length) listeBasi(bekleyisBasi()); }
   if (devam) sesAcilisaHazirla();
+  // kapıyı kapatan dokunuşun ardından gelen "click" alttaki ana ekran düğmesine düşmesin
+  { const engel = (e) => { e.stopPropagation(); e.preventDefault(); }; addEventListener("click", engel, true); setTimeout(() => removeEventListener("click", engel, true), 500); }
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) {}
   if (simdi() >= acilis) { uyanikTut(); jiroBaslat(); }   // 3 Ocak: ekran kararmasın (müzik kesilmesin), eğim izni şimdi sorulsun
   // Önizleme için: ?tarih=2027-01-03&adim=anilar | mektup | final | ev.  Final bir kez görüldüyse ana ekran (EV_GIT).
