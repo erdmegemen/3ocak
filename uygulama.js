@@ -560,11 +560,27 @@ function kagitDokuUst(x, w, h) {
   }
 }
 let zarfSallan = 0;
+// Zarf bir kez açılır: sahneden çıkınca dokuları (~10 MB GPU belleği) ve geometrileri bırakılır.
+function zarfAt() {
+  scene.remove(zarf);
+  zarf.traverse((o) => {
+    o.geometry && o.geometry.dispose();
+    for (const m of [].concat(o.material || [])) { m.map && m.map !== yumusakNokta && m.map.dispose(); m.dispose(); }
+  });
+}
 
 // ───────────── polaroidler ─────────────
+// Resim çözümlemesi mümkünse ana iş parçacığı dışında (decode): büyük JPG'de dokunuşlar takılmasın
 function resimYukle(src) {
-  return new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+  return new Promise((r) => {
+    const i = new Image();
+    i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => r(i));
+    i.onerror = () => r(null); i.src = src;
+  });
 }
+// HTML'de gösterilen fotoğraflar küçültülmüş kopyadan (oyunlar.js: resimKucuk)
+const resimKucukAl = (src, maks) => (window.resimKucuk ? window.resimKucuk(src, maks) : Promise.resolve(src));
+const resimKoy = (img, src, maks) => resimKucukAl(src, maks).then((u) => { img.src = u; });
 async function polaroidDoku(f) {
   const img = await resimYukle(f.foto);
   return tuval(640, 780, (x, w, h) => {
@@ -941,7 +957,7 @@ async function ipuclariGuncelle() {
     } else {
       const f = document.createElement("figure"); f.className = "duz-polaroid kucuk";
       f.innerHTML = `<img alt="" decoding="async"><figcaption></figcaption>`;
-      f.firstChild.src = ip.foto; f.lastChild.textContent = ip.yazi || "";
+      resimKoy(f.firstChild, ip.foto); f.lastChild.textContent = ip.yazi || "";
       $("duzIpuclari").append(f);
     }
   }
@@ -996,7 +1012,7 @@ async function zarfAsamasi() {
   $("zarfYazi").textContent = C.zarf;
   dokunmaDinleyici = null;
   if (GL) setTimeout(kartlariKur, 1200);      // anı fotoğrafları zarf beklerken hazırlanır
-  else (C.fotograflar || []).forEach((f) => { const i = new Image(); i.src = f.foto; });
+  else (C.fotograflar || []).forEach((f) => resimKucukAl(f.foto));     // sade sürüm: küçük kopyalar şimdiden
   await bekle(800);
   katman("zarfKatman", true);
   tut.hazir = true;
@@ -1110,7 +1126,7 @@ async function zarfAc() {
     if (zarf.visible && rig.pos.z < kz.z - 0.25) zarf.visible = false;
   }, hiz);
   cizgiler.visible = false; parlamaYap(0); yMat.uniforms.uParla.value = 1;
-  scene.remove(zarf);
+  zarfAt();
   giris();
 }
 
@@ -1208,7 +1224,7 @@ function duzAnilar(evden = false) {
     for (const f of C.fotograflar || []) {
       const e = document.createElement("figure"); e.className = "duz-polaroid";
       e.innerHTML = `<img alt="" decoding="async" loading="lazy"><figcaption><span></span><small></small></figcaption>`;
-      e.querySelector("img").src = f.foto; e.querySelector("span").textContent = f.not || ""; e.querySelector("small").textContent = f.tarih || "";
+      resimKoy(e.querySelector("img"), f.foto); e.querySelector("span").textContent = f.not || ""; e.querySelector("small").textContent = f.tarih || "";
       l.append(e);
     }
   }
@@ -1347,7 +1363,10 @@ async function finalKalp() {
   kalpIsik.scale.set(S * 3.4, S * 3.2, 1);
   scene.add(kalpIsik);
   finalCerceve = { merkez, S };
-  scene.remove(...anilarKart.filter((m) => m.position.z > kamP.z + 2));
+  // geride kalan anı kartları bir daha görünmez (finalden çıkış yalnız sayfayı yenileyerek): GPU dokuları bırakılır
+  const geride = anilarKart.filter((m) => m.position.z > kamP.z + 2);
+  if (geride.length) { scene.remove(...geride); geride.forEach(polaroidAt); }
+  for (let i = anilarKart.length - 1; i >= 0; i--) if (geride.includes(anilarKart[i])) anilarKart.splice(i, 1);
   await kameraGit(kamP, merkez, 3.2);
   tween(6, (k) => (yMat.uniforms.uMorf.value = k), (k) => k * k * (3 - 2 * k));
   await bekle(3200);
@@ -1666,12 +1685,11 @@ function onizlemeUyarisi() {
   calicilariUyandir();
   yk.classList.add("gizli"); setTimeout(() => yk.remove(), 1500);
   if (simdi() < acilis) return geriSayim();
-  if (evGit) { scene.remove(zarf); return ev(); }
-  if (!adim) return zarfAsamasi();
-  scene.remove(zarf); rig.pos.set(0, 0, -30); rig.look.set(0, 0, -70);
+  if (evGit) { zarfAt(); return ev(); }
+  if (!["anilar", "mektup", "final"].includes(adim)) return zarfAsamasi();     // adım yok ya da tanınmıyor: zarftan
+  zarfAt(); rig.pos.set(0, 0, -30); rig.look.set(0, 0, -70);
   if (adim === "anilar") return anilarBaslat();
   if (GL) await kartlariKur();
   if (adim === "mektup") return mektup();
-  if (adim === "final") return final();
-  zarfAsamasi();
+  return final();
 })();

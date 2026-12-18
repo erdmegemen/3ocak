@@ -28,6 +28,36 @@
   const merkez = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   const azHareket = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // Büyük fotoğraflar (telefondan 4000 px JPG) HTML'de olduğu gibi kullanılırsa her biri belleğe ~50 MB açılır;
+  // hafıza oyununda 6 tanesi birden iPhone'da sekmeyi çökertebilir. Bir kez, sırayla küçültülüp (en uzun kenar `maks`)
+  // önbellekten verilir. EXIF yönü tarayıcının çiziminde uygulanır, küçük kopya doğru yönde kaydedilir.
+  const kucukler = {};
+  let kucukSira = Promise.resolve();
+  function resimKucuk(src, maks = 1024) {
+    if (!src || /\.svg(\?|#|$)|^data:image\/svg/i.test(src)) return Promise.resolve(src);
+    const anahtar = src + "|" + maks;
+    if (kucukler[anahtar]) return kucukler[anahtar];
+    const is = () => new Promise((r) => {
+      const i = new Image();
+      i.onload = () => {
+        try {
+          const w = i.naturalWidth, h = i.naturalHeight, o = Math.min(1, maks / Math.max(w, h));
+          if (!w || o > 0.85) return r(src);                       // zaten küçük: olduğu gibi
+          const c = document.createElement("canvas"); c.width = Math.round(w * o); c.height = Math.round(h * o);
+          const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(i, 0, 0, c.width, c.height);
+          i.onerror = null; i.src = "";                               // büyük çözümlemeyi hemen bırak
+          const png = /\.png(\?|#|$)|^data:image\/png/i.test(src);
+          c.toBlob((b) => { c.width = c.height = 0; r(b ? URL.createObjectURL(b) : src); }, png ? "image/png" : "image/jpeg", 0.9);
+        } catch (e) { r(src); }                                      // ör. başka kökenden gelen resim
+      };
+      i.onerror = () => r(src);
+      i.src = src;
+    });
+    return (kucukler[anahtar] = kucukSira = kucukSira.then(is, is));   // aynı anda tek çözümleme (bellek tepesi düşük)
+  }
+  // <img> öğesine küçültülmüş kopyayı koyar
+  const resimKoy = (img, src, maks) => resimKucuk(src, maks).then((u) => { img.src = u; });
+
   // Oyunlar: icerik.js'te bloğu olanlar, tarih sırasıyla.
   const OYUNLAR = { kalpler, yarisma, hafiza, yildiz };
   const IKON = { kalpler: "💗", yarisma: "💭", hafiza: "🃏", yildiz: "✨" };
@@ -292,7 +322,8 @@
     kartlar.forEach((foto, n) => {
       const d = el("button", "hkart");
       d.style.setProperty("--i", n);
-      d.innerHTML = `<div class="hkart-ic"><div class="hkart-arka"><span>♥</span></div><div class="hkart-on"><img alt="" draggable="false" src="${kac(o.fotolar[foto])}"></div></div>`;
+      d.innerHTML = `<div class="hkart-ic"><div class="hkart-arka"><span>♥</span></div><div class="hkart-on"><img alt="" draggable="false"></div></div>`;
+      resimKoy(d.querySelector("img"), o.fotolar[foto], 640);
       d.onclick = () => {
         if (bitti || !S.canli()) return;
         if (acik.length === 2) eslesmeyenleriKapat();
@@ -603,7 +634,8 @@
     const d = el("div", "sir-odul" + (yeni ? " yeni" : ""));
     if (x.foto) {
       const f = el("figure", "sir-polaroid");
-      f.innerHTML = `<img alt="" draggable="false" src="${kac(x.foto)}">` + (x.baslik ? `<figcaption>${kac(x.baslik)}</figcaption>` : "");
+      f.innerHTML = `<img alt="" draggable="false">` + (x.baslik ? `<figcaption>${kac(x.baslik)}</figcaption>` : "");
+      resimKoy(f.querySelector("img"), x.foto);
       d.append(f);
     } else if (x.baslik) d.append(el("h3", "sir-baslik", kac(x.baslik)));
     if (x.yazi) {
@@ -720,6 +752,7 @@
     return S.p;
   }
 
+  window.resimKucuk = resimKucuk;
   window.OYUN = {
     gunleriCiz, kuponlariGoster: (geri) => kuponlariGoster(geri), panelAc, panelKapat, kuponSayisi: () => oku(KUPON).length,
     oyunlarPaneli, sirlarPaneli: (geri) => sirlarPaneli(geri), sirVar: () => SIRLAR.length > 0, sirSayisi: () => acikSirlar().length,

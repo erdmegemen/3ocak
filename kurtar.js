@@ -99,7 +99,9 @@
     var l = $("duzListe"), F = C.fotograflar || [];
     for (var i = 0; i < F.length; i++) {
       var f = document.createElement("figure"); f.className = "duz-polaroid";
-      var img = document.createElement("img"); img.alt = ""; img.src = F[i].foto;
+      var img = document.createElement("img"); img.alt = "";
+      if (window.resimKucuk) (function (img, src) { window.resimKucuk(src).then(function (u) { img.src = u; }); })(img, F[i].foto);
+      else img.src = F[i].foto;
       var cap = document.createElement("figcaption"), sp = document.createElement("span"), sm = document.createElement("small");
       sp.textContent = F[i].not || ""; sm.textContent = F[i].tarih || "";
       cap.appendChild(sp); cap.appendChild(sm); f.appendChild(img); f.appendChild(cap); l.appendChild(f);
