@@ -306,5 +306,18 @@ window.ICERIK = {
     evZarflar: "şu an aç",                    // "şu an aç" zarflarının üstündeki küçük başlık (boşsa görünmez)
     zarfAcildi: "açıldı",                     // açılmış zarfın ekran okuyucu etiketi
     birlikteBirimler: ["yıl", "ay", "gün"],   // {sure} içinde: "1 yıl 3 ay 12 gün"
+
+    // kupon cüzdanı
+    kuponDokunIpucu: "Bir kupona dokun, büyüsün. Ekran görüntüsünü bana göster 😌",  // kupon listesinin altında
+    kuponKullandim: "kullandım ✓",            // büyük kupon görünümünde
+    kuponEmin: "emin misin? tekrar dokun",    // "kullandım"a ilk dokunuşta
+    kuponKullanildi: "KULLANILDI",            // kırmızı damga
+    kuponKullanildiNot: "Kullanıldı · {tarih} ♥",
+    kuponGeriAl: "geri al",                   // yanlışlıkla basıldıysa damgayı kaldırır
+    kuponGeriAlindi: "Damga kaldırıldı, kupon yine geçerli ♥",
+    kuponlaraDon: "‹ kuponlar",
+    kuponAria: "{baslik} kuponu, № {no}. Büyütmek için dokun",
+    kuponAriaKullanildi: "{baslik} kuponu, № {no}, {tarih} tarihinde kullanıldı",
+    kuponYokAlt: "Her oyunun sonunda bir kupon saklı 🎟️",
   },
 };

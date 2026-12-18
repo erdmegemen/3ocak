@@ -316,3 +316,72 @@
   .oyun-hafiza .hafiza-ipucu{margin:4px 0 0}
   .soru-no{margin-bottom:2px}
 }
+
+/* ── kalpleri yakala: bitiş düzeni ── boş tuval söner ve kaldırılır, sonuç ortada */
+.kalp-tuval{transition:opacity .4s ease-out}
+.kalp-tuval.sonuyor{opacity:0;pointer-events:none}
+.oyun-kalpler.kalpler-bitti{display:flex;flex-direction:column;align-items:center}
+.oyun-kalpler.kalpler-bitti .kalp-ilerleme{width:min(100%,320px)}
+.oyun-kalpler.kalpler-bitti .hafiza-sonuc{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;
+  min-height:min(36vh,260px);padding:10px 4px 4px;text-align:center}
+.oyun-kalpler.kalpler-bitti .hafiza-sonuc .tepki{min-height:0;margin:0 0 10px;font-size:clamp(26px,7.4vw,32px);line-height:1.25}
+.oyun-kalpler.kalpler-bitti .hafiza-sonuc .oyun-istatistik{margin:0 0 6px}
+.oyun-kalpler.kalpler-bitti .hafiza-sonuc .ince-btn{margin:14px auto 0}
+.oyun-kalpler.kalpler-bitti .hafiza-sonuc::before{content:"♥";display:block;margin-bottom:8px;font-size:34px;line-height:1;color:var(--gul);opacity:.85;
+  animation:kalpPop .6s cubic-bezier(.3,1.8,.5,1) both}
+@media (orientation:landscape) and (max-height:520px){
+  .oyun-kalpler.kalpler-bitti .hafiza-sonuc{min-height:min(56vh,220px);padding-top:4px}
+  .oyun-kalpler.kalpler-bitti .hafiza-sonuc::before{font-size:26px;margin-bottom:4px}
+  .oyun-kalpler.kalpler-bitti .hafiza-sonuc .ince-btn{margin-top:8px}
+}
+
+/* ── kupon cüzdanı ── */
+.gizli-yazi{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.kupon.secilir{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .15s,opacity .4s}
+.kupon.secilir:active{transform:scale(.98)}
+.kupon.secilir:focus{outline:none}
+.kupon.secilir:focus-visible{outline:none;box-shadow:inset 0 0 0 3px rgba(168,50,62,.55)}
+.kupon-liste .kupon.kullanildi{opacity:.62}
+.kupon.kullanildi .kupon-muhur{display:none}
+/* kauçuk damga: KULLANILDI + tarih */
+.kupon-kullanildi{position:absolute;left:0;right:66px;top:0;bottom:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:1}
+.kupon-kullanildi span{display:flex;flex-direction:column;align-items:center;padding:4px 12px 3px;border:3px double rgba(179,50,63,.85);border-radius:8px;color:rgba(179,50,63,.9);
+  background:#f8ebd3;transform:rotate(-9deg);opacity:1;box-shadow:inset 0 0 0 1px rgba(179,50,63,.3)}
+.kupon-kullanildi b{font:700 clamp(17px,5.2vw,21px)/1.1 var(--serif);letter-spacing:.16em;padding-left:.16em}
+.kupon-kullanildi small{font:italic 600 12.5px/1.25 var(--serif);letter-spacing:.06em}
+.kupon-kullanildi.yeni span{animation:kuponDamga .55s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes kuponDamga{0%{opacity:0;transform:scale(2.6) rotate(4deg)}55%{opacity:.95;transform:scale(.94) rotate(-9deg)}100%{opacity:1;transform:rotate(-9deg)}}
+/* odak görünümü: tek kupon, büyük ve ortada */
+.oyun-kupon-odak{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:min(62vh,520px);text-align:center}
+.kupon-odak-sahne{width:100%;max-width:420px;margin:8px auto 4px;animation:odakGel .45s cubic-bezier(.2,1.25,.4,1) both}
+@keyframes odakGel{from{opacity:0;transform:scale(.86)}}
+.kupon-odak-sahne .kupon{margin:0;min-height:210px;flex-direction:column;justify-content:center;gap:6px;padding:22px 84px 26px 18px;text-align:center}
+.kupon-odak-sahne .kupon-ikon{font-size:48px;line-height:1}
+.kupon-odak-sahne .kupon-yazi b{display:block;font-size:clamp(30px,9vw,38px);line-height:1.1}
+.kupon-odak-sahne .kupon-yazi span{font-size:16.5px}
+.kupon-odak-sahne .kupon-muhur{bottom:16px}
+.kupon-odak-sahne .kupon-kullanildi b{font-size:clamp(20px,6.2vw,25px)}
+.kupon-odak-sahne .kupon-kullanildi small{font-size:15px}
+.kupon-odak-ipucu{min-height:2.6em;margin:14px 4px 0}
+.kupon-odak-btn{flex-direction:column;align-items:center;gap:0}
+.kupon-odak-btn .ince-btn{margin-top:14px;min-width:min(100%,240px)}
+.kupon-odak-btn .ince-btn+.ince-btn{margin-top:6px;border-color:transparent;opacity:.75}
+.kupon-odak-btn .ince-btn.emin{color:#ffd6df;border-color:rgba(232,120,150,.7);background:rgba(168,50,62,.25)}
+/* boş cüzdan: kesik çizgili bilet + yazı, ortada */
+.kupon-bos{display:flex;flex-direction:column;align-items:center;text-align:center;padding:4px 0 2px}
+.kupon-bos .kupon-liste{width:min(100%,320px);margin:10px auto 14px}
+.kupon-bos .panel-alt{margin:0 8px}
+.kupon-bos .panel-alt.kucuk{margin-top:6px;font-size:14px;opacity:.6}
+@media (orientation:landscape) and (max-height:520px){
+  .oyun-kupon-odak{min-height:0}
+  .kupon-odak-sahne{max-width:460px;margin-top:2px}
+  .kupon-odak-sahne .kupon{min-height:0;flex-direction:row;padding:14px 84px 14px 18px;text-align:left;gap:14px}
+  .kupon-odak-btn{flex-direction:row;justify-content:center;gap:10px}
+  .kupon-odak-btn .ince-btn,.kupon-odak-btn .ince-btn+.ince-btn{margin-top:6px;min-width:0}
+  .kupon-odak-ipucu{min-height:0;margin-top:8px}
+}
+@media (prefers-reduced-motion:reduce){
+  .kalp-tuval{transition:none}
+  .oyun-kalpler.kalpler-bitti .hafiza-sonuc::before,.kupon-kullanildi.yeni span,.kupon-odak-sahne{animation:none!important}
+  .kupon.secilir{transition:none}
+}
