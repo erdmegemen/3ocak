@@ -581,11 +581,22 @@ function resimYukle(src) {
 // HTML'de gösterilen fotoğraflar küçültülmüş kopyadan (oyunlar.js: resimKucuk)
 const resimKucukAl = (src, maks) => (window.resimKucuk ? window.resimKucuk(src, maks) : Promise.resolve(src));
 const resimKoy = (img, src, maks) => resimKucukAl(src, maks).then((u) => { img.src = u; });
+// Polaroid kağıdı (gren + lifler + ışık) her kart için aynı: bir kez üretilir, sonra kopyalanır.
+// (Her kartta piksel piksel gren üretmek zayıf telefonda kart başına onlarca ms sürüyordu.)
+let polaroidKagit = null;
+function polaroidKagidi(w, h) {
+  if (!polaroidKagit) {
+    polaroidKagit = document.createElement("canvas"); polaroidKagit.width = w; polaroidKagit.height = h;
+    const x = polaroidKagit.getContext("2d");
+    kagitDoku(x, w, h, "#fbf6ec");
+    const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, "rgba(255,255,255,.35)"); g.addColorStop(1, "rgba(150,120,80,.12)"); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  }
+  return polaroidKagit;
+}
 async function polaroidDoku(f) {
   const img = await resimYukle(f.foto);
   return tuval(640, 780, (x, w, h) => {
-    kagitDoku(x, w, h, "#fbf6ec");
-    const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, "rgba(255,255,255,.35)"); g.addColorStop(1, "rgba(150,120,80,.12)"); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.drawImage(polaroidKagidi(w, h), 0, 0);
     const p = 36, s = w - p * 2;
     x.fillStyle = "#2a2530"; x.fillRect(p, p, s, s);
     if (img) {
@@ -1165,6 +1176,8 @@ let kartlarSoz = null;
 const kartlariKur = () => (kartlarSoz ||= kartlariYap());
 async function kartlariYap() {
   for (const [i, f] of (C.fotograflar || []).entries()) {
+    // mühre basılı tutulurken ve uçuş sırasında kart üretme (o anlar takılmasın); giriş cümlelerinde devam eder
+    while (tut.aktif || asama === "aciliyor") await bekle(120);
     const m = await polaroidYap(f);
     m.visible = false;
     renderer.initTexture && renderer.initTexture(m.material[4].map);    // GPU'ya şimdiden yükle
