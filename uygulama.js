@@ -762,7 +762,7 @@ const sesUygula = () => {
   localStorage.setItem(SES_ANAHTAR, JSON.stringify(sesKayit));
   if (!gecisteMi && istenen) { clearInterval(simdiki()._ti); sesVer(simdiki(), hedefSes()); }
   calar.classList.toggle("sessiz", sesKayit.m || sesKayit.s === 0);
-  $("sessiz").textContent = sesKayit.m ? "sesi aç" : "sessiz";
+  $("sessiz").textContent = sesKayit.m ? Y("sesiAc") : Y("sessiz");
   $("sesKaydirici").value = sesKayit.s;
 };
 sesUygula();
@@ -1534,6 +1534,7 @@ function onizlemeUyarisi() {
 (async () => {
   onizlemeUyarisi();
   document.querySelector(".ust-tarih").textContent = Y("ustTarih");
+  (C.yazilar?.sayacBirimleri || []).forEach((t, i) => { const s = document.querySelectorAll(".sayac span")[i]; if (s) s.textContent = t; });
   $("fotoIpucu").textContent = DOKUNMATIK ? Y("fotoIpucu") : Y("fotoIpucuMasaustu") || Y("fotoIpucu");
   document.querySelector(".mektup-tarih").textContent = Y("mektupTarih");
   $("devam").textContent = Y("mektupDevam");

@@ -187,6 +187,9 @@ window.ICERIK = {
     kapiYazi: "Sana bir şey hazırladım",
     kapiAlt: "sesini aç ve ekrana dokun",
     ustTarih: "3 · I · MMXXVII",
+    sayacBirimleri: ["gün", "saat", "dakika", "saniye"],   // geri sayımdaki rakamların altı
+    sessiz: "sessiz",                // ses panelindeki düğme
+    sesiAc: "sesi aç",               // sessizdeyken aynı düğme
     zarfaErkenDokunma: "Daha değil 🙃",
     kilitliOyun: "{gun} günü açılacak 🤫",
     gunEtiketleri: { yarisma: "1 Ocak", hafiza: "2 Ocak", yildiz: "3 Ocak" }, // (ek oyunun etiketi kendi bloğunda)
