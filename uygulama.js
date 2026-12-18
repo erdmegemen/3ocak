@@ -1393,6 +1393,7 @@ function finalYazilari() {
   titre([40, 80, 40, 80, 120]);
   const yagmur = () => {
     if (asama !== "final") return;
+    if (document.hidden) return setTimeout(yagmur, 1000);     // arkadayken kalp biriktirme (dönünce 200 kalp birden yağmasın)
     if (!GL) { cssKalp(rnd(0, innerWidth), rnd(innerHeight * 0.1, innerHeight * 0.9), 2); return setTimeout(yagmur, 900); }
     const ileri = new THREE.Vector3(); camera.getWorldDirection(ileri);
     const o = camera.position.clone().addScaledVector(ileri, 9);
