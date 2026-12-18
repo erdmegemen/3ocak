@@ -770,7 +770,7 @@
     }
     const kolay = (k) => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3);
     requestAnimationFrame(ciz);
-    cv._kalpler = () => dusen.map((k) => ({ x: k.cx ?? k.x, y: k.y, altin: k.altin })); // otomatik test için
+    cv._kalpler = () => dusen.map((k) => ({ x: k.cx ?? k.x, y: k.y, altin: k.altin, bx: k.x, v: k.v })); // otomatik test için
     cv.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       if (bitti || !W) return;
