@@ -391,10 +391,10 @@ function piriltiYap(n) {
   pts.frustumCulled = false; pts.visible = false; pts.raycast = () => {}; pts.renderOrder = 9;
   const p = { pts, mat, n, t0: 0, omur: 0,
     // f(i, bas, hiz): i. parçacığın başlangıç noktası ve hızı (dünya koordinatı)
-    patlat(f, { omur = 2, g = 0, boy = 1, renk } = {}) {
+    patlat(f, { omur = 2, g = 0, boy = 1, renk, adet: istenen = n } = {}) {
       if (!GL) return;
       const b = new THREE.Vector3(), v = new THREE.Vector3();
-      const adet = AZ_HAREKET ? Math.ceil(n * 0.4) : n;
+      const adet = Math.min(n, AZ_HAREKET ? Math.ceil(istenen * 0.4) : istenen);
       for (let i = 0; i < n; i++) {
         if (i < adet) { f(i, b.set(0, 0, 0), v.set(0, 0, 0)); if (AZ_HAREKET) v.multiplyScalar(0.5); }
         else { b.set(0, -1e4, 0); v.set(0, 0, 0); }
@@ -417,7 +417,11 @@ function piriltilariGuncelle(now) {
     p.mat.uniforms.uT.value = t;
   }
 }
-const piriltiBuyuk = piriltiYap(380), piriltiKucuk = piriltiYap(120);
+const piriltiBuyuk = piriltiYap(320);
+// küçük patlamalar üst üste gelebilir (finalde art arda dokunuş): sırayla iki havuz, yenisi eskisini aniden söndürmesin
+const kucukler = [piriltiYap(90), piriltiYap(90)];
+let kucukSira = 0;
+const piriltiKucuk = { patlat(f, o) { kucukSira ^= 1; kucukler[kucukSira].patlat(f, o); } };
 // rastgele birim yön
 const rastYon = (v) => { const u = Math.random() * 2 - 1, a = Math.random() * 6.283, r = Math.sqrt(1 - u * u); return v.set(r * Math.cos(a), u, r * Math.sin(a)); };
 
@@ -490,7 +494,6 @@ window.kalpEkran = (x, y, n) => {
   kalpAt(ray.ray.at(4.5, new THREE.Vector3()), n);
 };
 // finalde dokunulan yerden kalbe uçan kalpler (eğri bir yol; varınca kalp bir kez daha atar)
-const kb = new THREE.Vector3();
 function kalpGonder(bas, hedef, adet, vardi) {
   for (let i = 0; i < adet; i++) {
     const m = havuz.find((h) => !h.visible); if (!m) return;
@@ -1290,7 +1293,7 @@ async function zarfAc() {
   piriltiBuyuk.patlat((i, b, v) => {
     b.set(agiz.x + rnd(-W * 0.42, W * 0.42), agiz.y + rnd(-0.1, 0.15), agiz.z + rnd(-0.05, 0.25));
     v.set((b.x - agiz.x) * rnd(0.3, 0.9), rnd(1.6, 4.4), rnd(0, 1.2));
-  }, { omur: 2.6, g: 0.9, boy: 1, renk: 0xffdcaa });
+  }, { omur: 2.6, g: 0.9, boy: 1, renk: 0xffd49a, adet: 200 });
   huzme.visible = true; mektupIsik.visible = true;
   tween(2.2, (k) => {
     huzme.material.opacity = Math.min(1, k * 1.8) * 0.9;
@@ -1392,7 +1395,8 @@ async function anilar(evden = false) {
   // yol yanar gibi: kartlar yakından uzağa sırayla belirir
   anilarKart.forEach((m, i) => {
     const u = m.userData; u.odak = false; m.visible = true;
-    m.position.x = u.ev.x; m.position.z = u.ev.z;
+    m.position.x = u.ev.x; m.position.z = u.ev.z; m.rotation.y = u.rotY; m.rotation.z = u.rotZ;
+    if (AZ_HAREKET) { m.scale.setScalar(1); return; }
     m.scale.setScalar(0.01);
     setTimeout(() => tween(1.1, (k) => m.scale.setScalar(0.01 + 0.99 * k), cikis), (evden ? 150 : 350) * i);
   });
@@ -1434,8 +1438,8 @@ async function anilar(evden = false) {
       if (t < PW) ks.set(t - PW / 2, PH / 2, 0.05); else if (t < PW + PH) ks.set(PW / 2, t - PW - PH / 2, 0.05);
       else if (t < 2 * PW + PH) ks.set(t - PW - PH - PW / 2, -PH / 2, 0.05); else ks.set(-PW / 2, t - 2 * PW - PH - PH / 2, 0.05);
       b.copy(ks); m.localToWorld(b);
-      v.set(ks.x * rnd(0.15, 0.5), ks.y * rnd(0.1, 0.35), rnd(0.1, 0.6));
-    }, { omur: 1.8, g: -0.25, boy: 0.75, renk: 0xffe2b8 });
+      v.set(ks.x * rnd(0.3, 0.9), ks.y * rnd(0.2, 0.6), rnd(0.2, 0.8));
+    }, { omur: 1.8, g: -0.3, boy: 0.75, renk: 0xffe2b8, adet: 36 });
     if (sira > 1) $("fotoIpucu").style.opacity = 0;
     if (yerlesBekliyor) { yerlesBekliyor = false; yenidenYerles(); }   // geçiş sırasında ekran döndüyse
   };
@@ -1616,11 +1620,12 @@ function kalpDoruk() {
   const { S } = finalCerceve, km = yMat.uniforms.uKM.value;
   kalpVurus = 1.6; titre([50, 90, 35]);
   piriltiBuyuk.patlat((i, b, v) => {
-    const t = Math.random() * Math.PI * 2;
+    let t;     // çukur ve uç noktalarında parametre yavaşlar: oralarda yığılıp "damla" gibi akmasın
+    do t = Math.random() * Math.PI * 2; while (Math.abs(Math.sin(t)) < 0.35 && Math.random() < 0.75);
     const x = (16 * Math.pow(Math.sin(t), 3)) / 17, y = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17;
     b.set(km.x + x * S, km.y + y * S, km.z + rnd(-1.5, 1.5));
-    v.set(x, y + 0.15, rnd(-0.2, 0.6)).normalize().multiplyScalar(S * rnd(0.18, 0.75));
-  }, { omur: 3.6, g: S * 0.04, boy: 6.5, renk: 0xffd690 });
+    v.set(x, y + 0.3, rnd(-0.2, 0.6)).normalize().multiplyScalar(S * rnd(0.15, 0.6));
+  }, { omur: 3.6, g: -S * 0.03, boy: 6.5, renk: 0xffd690 });
 }
 // finalde dokununca: kalpler kalbe uçar, varınca kalp atar (bekleyiş sayacına eklenmez: finalAlt "beklerken" der)
 let finalIpucuZaman = 0;
@@ -1950,7 +1955,7 @@ function onizlemeUyarisi() {
   if (window.__kurtarildi) return;      // bu arada kurtar.js sade akışı başlattıysa ikinci kez kurma
   try { zarfKur(); } catch (e) { grafikDus(e); }
   // pırıltı gölgelendiricisi şimdiden derlensin: ilk patlama (mühür kırılırken) takılmasın
-  if (GL) try { const p = piriltiKucuk.pts; p.visible = true; scene.add(p); renderer.compile(scene, camera); p.visible = false; } catch (e) {}
+  if (GL) try { const p = kucukler[0].pts; p.visible = true; scene.add(p); renderer.compile(scene, camera); p.visible = false; } catch (e) {}
   requestAnimationFrame(dongu);
   // Giriş kapısı: tarayıcılar sesi ancak bir dokunuştan sonra açtığı için ilk dokunuşla müzik başlar.
   const yk = $("yukleniyor");

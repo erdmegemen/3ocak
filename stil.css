@@ -474,12 +474,12 @@ html.duz #zarfKatman.aciliyor{visibility:visible}
   .ev-menu .ev-btn{flex:1 1 0;padding:20px 8px 16px;font-size:17px}
   .ev-ikon{font-size:30px}
 }
-/* final: kalbe kalp gönderme ipucu (düğmelerin üstünde, yalnız WebGL'de) */
-#finalKatman > .final-ipucu{position:absolute;left:0;right:0;bottom:calc(max(11vh,84px) + 54px + env(safe-area-inset-bottom));opacity:0;animation:none;
-  transition:opacity 1.6s ease;text-shadow:0 1px 10px rgba(0,0,0,.9);transition-delay:0s}
-#finalKatman > .final-ipucu.gor{opacity:.6;animation:nefes 3.2s ease-in-out 1.6s infinite}
+/* final: kalbe kalp gönderme ipucu (düğme sırasının üstünde, kendi satırında; yalnız WebGL'de) */
+#finalKatman .final-ipucu{flex:0 0 100%;margin:0 0 12px;opacity:0;animation:none;transition:opacity 1.6s ease;text-shadow:0 1px 10px rgba(0,0,0,.9);pointer-events:none}
+#finalKatman .final-ipucu.gor{opacity:.6;animation:nefes 3.2s ease-in-out 1.6s infinite}
 html.duz .final-ipucu{display:none}
-@media (orientation:landscape) and (max-height:520px){#finalKatman > .final-ipucu{bottom:calc(64px + 44px + env(safe-area-inset-bottom))}}
+/* alçak yatay ekranda başlıkla düğme arasında yer yok: ipucu gösterilmez (dokunuş yine çalışır) */
+@media (orientation:landscape) and (max-height:520px){#finalKatman .final-ipucu{display:none}}
 
 
 /* iPhone: mühre basılı tutarken uzun basma menüsü/büyüteç çıkmasın */
