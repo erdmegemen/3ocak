@@ -1,5 +1,6 @@
 import * as THREE from "./lib/three.module.min.js";
 
+if (window.__kurtarildi) throw new Error("kurtarma akışı zaten çalışıyor");
 window.__uyg = 1;       // kurtar.js: modül çalışmaya başladı (yüklenemezse sade yedek akış devreye girer)
 const C = window.ICERIK;
 const Y = (k, d = {}) => String((C.yazilar || {})[k] ?? "").replace(/\{(\w+)\}/g, (_, a) => d[a] ?? "");
@@ -31,7 +32,12 @@ let baglamKayip = false, kayipZaman = 0;
 canvas.addEventListener("webglcontextlost", (e) => {
   e.preventDefault(); baglamKayip = true; canvas.style.visibility = "hidden";   // boş (beyaz) tuval görünmesin
   clearTimeout(kayipZaman);
-  kayipZaman = setTimeout(() => { if (baglamKayip) { const k = $("grafikUyari"); k.textContent = Y("grafikKayip"); k.classList.remove("gizli"); } }, 3500);
+  kayipZaman = setTimeout(() => {
+    if (!baglamKayip) return;
+    // hikâye ortasındaysa baştan başlatmak yerine sade sürümle devam et
+    if (typeof asama !== "undefined" && ["zarf", "giris", "anilar", "mektup", "final", "ev"].includes(asama)) { canvas.style.visibility = "hidden"; return grafikDus("baglam"); }
+    const k = $("grafikUyari"); k.textContent = Y("grafikKayip"); k.classList.remove("gizli");
+  }, 3500);
 });
 canvas.addEventListener("webglcontextrestored", () => {
   baglamKayip = false; clearTimeout(kayipZaman); $("grafikUyari").classList.add("gizli"); canvas.style.visibility = "";
@@ -836,10 +842,19 @@ function jiroskop(e) {
 // Dokunmatik cihaz mı? (masaüstünde "telefonu eğ" demenin anlamı yok)
 const DOKUNMATIK = (navigator.maxTouchPoints || 0) > 0 || matchMedia("(pointer:coarse)").matches;
 let jiroAcik = false;
+// Ekran kilidi: hikâye boyunca uzun süre dokunulmuyor; iPhone düşük güç modunda 30 sn'de kilitlenip müziği keser.
+let uyanik = null, uyanikIstek = false;
+function uyanikTut() {
+  uyanikIstek = true;
+  if (uyanik || !navigator.wakeLock || document.hidden) return;
+  navigator.wakeLock.request("screen").then((l) => { uyanik = l; l.addEventListener("release", () => { uyanik = null; }); }).catch(() => {});
+}
+document.addEventListener("visibilitychange", () => { if (uyanikIstek && !document.hidden) uyanikTut(); });
+addEventListener("pointerdown", () => { if (uyanikIstek && !uyanik) uyanikTut(); });
 function jiroBaslat() {
   if (jiroAcik) return; jiroAcik = true;
   const D = window.DeviceOrientationEvent;
-  if (D && typeof D.requestPermission === "function") D.requestPermission().then((s) => s === "granted" && addEventListener("deviceorientation", jiroskop)).catch(() => {});
+  if (D && typeof D.requestPermission === "function") D.requestPermission().then((s) => { if (s === "granted") addEventListener("deviceorientation", jiroskop); else jiroAcik = false; }).catch(() => { jiroAcik = false; });
   else addEventListener("deviceorientation", jiroskop);
 }
 if (!(window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === "function")) jiroBaslat();
@@ -891,7 +906,7 @@ const aktifListe = () => (bekleyisModu ? BEKLEYIS : TUMU);
 function komsu(d) { const L = aktifListe(), p = L.indexOf(sIdx); return p < 0 ? L[0] : L[(((p + d) % L.length) + L.length) % L.length]; }
 const GECIS = (C.gecisSuresi ?? 5) * 1000;       // ms
 const caliciler = [$("muzik"), new Audio()];
-caliciler.forEach((a) => { a.preload = "auto"; a.volume = 0; });
+caliciler.forEach((a) => { a.preload = "metadata"; a.volume = 0; });   // kapıya dokunulana kadar mp3 indirilmesin (mobil veri)
 let aktifC = 0, sIdx = 0, kisik = 1, hataSayisi = 0, muzikBasladi = false, istenen = false, anaSes = 1;
 // Geçiş (crossfade) süresince otomatik "sonraki şarkı" ve ses ayarı bekler. Zamana bağlı: bir söz (promise) yarıda
 // kesilse de (geçiş sırasında durdur/çal, art arda atlama) bayrak takılı kalmaz.
@@ -901,6 +916,7 @@ const simdiki = () => caliciler[aktifC];
 // iPhone'da audio.volume değiştirilemiyor; bu yüzden ses Web Audio kazancıyla kısılıp açılıyor.
 let sesBaglam = null; const kazanc = [null, null];
 function sesKur() {
+  caliciler.forEach((a) => { if (a.preload !== "auto") a.preload = "auto"; });
   // iPhone: sessiz düğmesi açıkken de müzik çalsın (Safari 16.4+)
   try { navigator.audioSession && navigator.audioSession.type !== "playback" && (navigator.audioSession.type = "playback"); } catch (e) {}
   if (!sesBaglam) {
@@ -1170,6 +1186,7 @@ function ipucuYerles() {
 
 // ───────────── 2) zarf ─────────────
 async function zarfAsamasi() {
+  uyanikTut();
   const once = asama;
   asama = "zarf";
   katman("bekle", false); $("kalpSayac").classList.add("gizli");
@@ -1198,7 +1215,7 @@ addEventListener("pointerdown", (e) => {
   $("zarfKatman").classList.add("tutuluyor");
 });
 function tutBirak(e) {
-  if (tut.bitti) { jiroBaslat(); return; }      // iOS eğim izni: zarfı açan dokunuşun bırakılışında sorulur
+  if (tut.bitti) { jiroBaslat(); return; }      // iOS eğim izni: 3 Ocak'ta kapıda sorulur; 20.00'yi sayfada bekleyene burada (zaten sorulduysa bir şey yapmaz)
   if (!tut.aktif || (e && !e.isPrimary)) return;
   tut.aktif = false;
   $("zarfKatman").classList.remove("tutuluyor");
@@ -1733,13 +1750,15 @@ const sag = new THREE.Vector3(), yukari = new THREE.Vector3(), yon = new THREE.V
 // Uyarlanır kalite: ~90 karelik pencerelerde ortalama kare süresine bakılır. Eskiden ilk pencere iyiyse (hafif geri sayım)
 // ölçüm sonsuza dek kapanıyordu; daha ağır sahnelerde (uçuş, final) yavaşlayan telefon hiç rahatlamıyordu. Artık ölçüm
 // sürer; üst üste iki yavaş pencerede bir kademe düşülür (tek seferlik takılmalar, ör. doku yüklemesi, saymaz).
-let olcum = { n: 0, top: 0, adim: 0, kotu: 0 };
+let olcum = { n: 0, top: 0, adim: 0, kotu: 0, enAz: 1e9 };
 function uyarla(ms) {
   if (document.hidden || olcum.adim >= 2) return;
-  olcum.n++; olcum.top += Math.min(ms, 100);
+  olcum.n++; olcum.top += Math.min(ms, 100); olcum.enAz = Math.min(olcum.enAz, ms);
   if (olcum.n < 90) return;
-  const ort = olcum.top / olcum.n; olcum.n = 0; olcum.top = 0;
-  olcum.kotu = ort > 22 ? olcum.kotu + (olcum.adim === 0 && olcum.kotu === 0 && ort > 30 ? 2 : 1) : 0;   // çok yavaşsa ilk kademe hemen
+  const ort = olcum.top / olcum.n, enAz = olcum.enAz; olcum.n = 0; olcum.top = 0; olcum.enAz = 1e9;
+  // Düşük güç modu / pil tasarrufu ekranı 30 fps'e kilitler: en hızlı kare bile ~33 ms ise cihaz zorlanmıyor, kısıtlanmış.
+  const kilitli = enAz > 28, esik = kilitli ? 40 : 22;
+  olcum.kotu = ort > esik ? olcum.kotu + (!kilitli && olcum.adim === 0 && olcum.kotu === 0 && ort > 30 ? 2 : 1) : 0;   // çok yavaşsa ilk kademe hemen
   if (olcum.kotu < 2) return;
   olcum.kotu = 0; olcum.adim++;
   if (olcum.adim === 1) { kalite = Math.min(kalite, 1); pikselAyarla(); }
@@ -1927,7 +1946,7 @@ function onizlemeUyarisi() {
   $("kuponlar").textContent = Y("finalKuponlar");
   $("grafikUyari").onclick = () => location.reload();
   // Yazı tipleri (zarf ve polaroid dokularında kullanılır) beklenir; ağ takılırsa en fazla 6 sn
-  try { await Promise.race([Promise.all(["60px Caveat", "150px 'Great Vibes'", "italic 24px 'Playfair Display'"].map((f) => document.fonts.load(f))), bekle(6000)]); } catch (e) {}
+  try { await Promise.race([Promise.all(["60px Caveat", "150px 'Great Vibes'", "italic 24px 'Playfair Display'"].map((f) => document.fonts.load(f, "Aa İığĞşŞçÇöÖüÜ"))), bekle(6000)]); } catch (e) {}
   if (window.__kurtarildi) return;      // bu arada kurtar.js sade akışı başlattıysa ikinci kez kurma
   try { zarfKur(); } catch (e) { grafikDus(e); }
   // pırıltı gölgelendiricisi şimdiden derlensin: ilk patlama (mühür kırılırken) takılmasın
@@ -1939,6 +1958,8 @@ function onizlemeUyarisi() {
   yk.classList.add("hazir"); window.__uygHazir = 1;
   await new Promise((r) => yk.addEventListener("pointerup", function f() { yk.removeEventListener("pointerup", f); r(); }));
   titre(20);
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) {}
+  if (simdi() >= acilis) { uyanikTut(); jiroBaslat(); }   // 3 Ocak: ekran kararmasın (müzik kesilmesin), eğim izni şimdi sorulsun
   // Önizleme için: ?tarih=2027-01-03&adim=anilar | mektup | final | ev.  Final bir kez görüldüyse ana ekran (EV_GIT).
   const adim = ADIM, evGit = EV_GIT;
   if (simdi() < acilis ? C.bekleyisteMuzik !== false : true) muzikBaslat();
