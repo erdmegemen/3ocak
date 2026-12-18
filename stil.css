@@ -334,7 +334,7 @@ html.duz #zarfKatman.aciliyor .duz-zarf{opacity:0;transform:scale(1.25);transiti
 
 /* ───────────── cila: görsel incelikler (yalnızca transform/opacity animasyonu, blur yok) ───────────── */
 /* Türkçe başlık ve altyazılarda tek kelimelik dul satır kalmasın */
-.baslik,.altyazi,.kapi-yazi,.giris p,.panel-baslik,.panel-alt,.soru,.tepki,.yildiz-mesaj,.sir-yazi p{text-wrap:balance}
+.baslik,.altyazi,.kapi-yazi,.giris p,.panel-alt,.soru,.tepki,.yildiz-mesaj,.sir-yazi p{text-wrap:balance}
 .mektup-metin p{text-wrap:pretty}
 
 /* klavye odağı: altın halka (dokunmada görünmez) */
@@ -451,3 +451,17 @@ html.duz #zarfKatman.aciliyor .duz-zarf{opacity:0;transform:scale(1.25);transiti
 }
 /* Great Vibes'ın uzun harfleri (İ'nin noktası, ğ'nin kuyruğu) altın degradenin kutusundan taşmasın */
 .baslik{padding:.22em .25em .12em;margin:-.22em 0 -.12em}
+/* geniş ekran: ince düğmeler biraz daha dolgun */
+@media (min-width:1024px) and (min-height:700px){
+  .ince-btn{font-size:18px;padding:10px 30px}
+  .gun{font-size:15px;padding:9px 16px}
+}
+/* gizli katmanlar sekme (Tab) sırasına ve ekran okuyucuya girmesin: solma bitince visibility:hidden */
+.katman{transition:opacity 1.4s ease,visibility 0s}
+.katman.gizli{visibility:hidden;transition:opacity 1.4s ease,visibility 0s linear 1.4s}
+.panel{transition:opacity .5s,visibility 0s}
+.panel.gizli{visibility:hidden;transition:opacity .5s,visibility 0s linear .5s}
+.ev-don.gizli,.grafik-uyari.gizli,.gelecek-btn.gizli{visibility:hidden;transition:opacity .8s,visibility 0s linear .8s}
+html.duz #zarfKatman.aciliyor{visibility:visible}
+.yukleniyor{transition:opacity 1.4s ease,transform 1.6s ease,visibility 0s}
+.yukleniyor.gizli{transition:opacity 1.4s ease,transform 1.6s ease,visibility 0s linear 1.4s}

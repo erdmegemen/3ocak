@@ -247,3 +247,17 @@
 /* seçenekler ve satırlar: dokunma alanı */
 .oyun-satir,.sir-satir,.secenek{touch-action:manipulation}
 .kapat{font-family:system-ui,sans-serif;font-weight:300}
+/* yatay telefon: paneller ekranı daha iyi kullanır */
+@media (orientation:landscape) and (max-height:520px){
+  .panel{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  .panel-ic{width:min(94vw,600px);padding:16px 18px 14px;max-height:calc(100dvh - 16px)}
+  .panel-baslik{font-size:clamp(26px,8vh,34px);margin-bottom:2px}
+  .kapat{top:4px;right:6px}
+  .secenekler{grid-template-columns:1fr 1fr;gap:8px}
+  .soru{margin-bottom:12px;font-size:clamp(18px,5vh,22px)}
+  .ilerleme{margin:4px 0 10px}
+  .hafiza{grid-template-columns:repeat(6,1fr);width:min(100%,calc((100dvh - 150px) * 2.2))}
+  .kalp-tuval{min-height:150px;height:calc(100dvh - 150px)}
+  .yildiz-kutu{width:min(100%,calc(100dvh - 120px));min-width:0}
+  .kupon{min-height:84px}
+}
