@@ -264,9 +264,10 @@
             } else {
               yanlisVar = true;
               b.classList.add("yanlis"); b.disabled = true; titre([15, 30, 15]);
-              let k; do { k = (Math.random() * o.yanlis.length) | 0; } while (o.yanlis.length > 1 && k === sonYanlis);
+              const yl = o.yanlis && o.yanlis.length ? o.yanlis : [""];
+              let k; do { k = (Math.random() * yl.length) | 0; } while (yl.length > 1 && k === sonYanlis);
               sonYanlis = k;
-              tepki.textContent = o.yanlis[k]; tepki.className = "tepki gor";
+              tepki.textContent = yl[k]; tepki.className = "tepki gor";
               void tepki.offsetWidth; tepki.classList.add("sallan");
             }
           };

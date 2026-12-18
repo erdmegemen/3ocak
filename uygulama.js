@@ -901,9 +901,9 @@ function calicilariUyandir() {
 const ipucuKartlari = [];
 async function geriSayim() {
   asama = "bekle";
-  $("bekleBaslik").textContent = C.bekleme.baslik;
-  $("bekleAlt").textContent = C.bekleme.alt;
-  $("dokunYazi").textContent = C.bekleme.dokun || "";
+  $("bekleBaslik").textContent = (C.bekleme || {}).baslik || "";
+  $("bekleAlt").textContent = (C.bekleme || {}).alt || "";
+  $("dokunYazi").textContent = (C.bekleme || {}).dokun || "";
   if (toplam) $("kalpSayac").classList.remove("gizli");
   zarfYerles();
   await ipuclariGuncelle();
@@ -1009,7 +1009,7 @@ async function zarfAsamasi() {
   ipucuKartlari.length = 0; $("bekle").classList.remove("odakta");
   if (once === "bekle") { const p0 = rig.pos.clone(); zarfYerles(); const p1 = rig.pos.clone(); rig.pos.copy(p0); kameraGit(p1, new THREE.Vector3(0, 0, 0), 2); }
   else zarfYerles();
-  $("zarfYazi").textContent = C.zarf;
+  $("zarfYazi").textContent = C.zarf || "";
   dokunmaDinleyici = null;
   if (GL) setTimeout(kartlariKur, 1200);      // anı fotoğrafları zarf beklerken hazırlanır
   else (C.fotograflar || []).forEach((f) => resimKucukAl(f.foto));     // sade sürüm: küçük kopyalar şimdiden
@@ -1134,9 +1134,9 @@ async function zarfAc() {
 async function giris() {
   asama = "giris";
   const k = $("girisSatirlar");
-  C.giris.forEach((s) => { const p = document.createElement("p"); p.textContent = s; k.append(p); });
+  (C.giris || []).forEach((s) => { const p = document.createElement("p"); p.textContent = s; k.append(p); });
   katman("girisKatman", true);
-  const sure = C.giris.length * 3 + 2;
+  const sure = (C.giris || []).length * 3 + 2;
   kameraGit(new THREE.Vector3(0, 0, -34), new THREE.Vector3(0, 0, -70), sure, (x) => x);
   for (const p of k.children) { await bekle(700); p.classList.add("gor"); await bekle(2300); }
   await bekle(1800);
@@ -1164,7 +1164,7 @@ let anilarOturum = 0;
 let kartlarSoz = null;
 const kartlariKur = () => (kartlarSoz ||= kartlariYap());
 async function kartlariYap() {
-  for (const [i, f] of C.fotograflar.entries()) {
+  for (const [i, f] of (C.fotograflar || []).entries()) {
     const m = await polaroidYap(f);
     m.visible = false;
     renderer.initTexture && renderer.initTexture(m.material[4].map);    // GPU'ya şimdiden yükle
@@ -1246,7 +1246,7 @@ async function mektup(evden = false) {
   if (GL) { const z = sonKartZ(); kameraGit(new THREE.Vector3(0, 6, z - 4), new THREE.Vector3(0, 0, z - 60), evden ? 2.5 : 4); }
   const m = $("mektupMetin"), mk = $("mektup"), ipucu = $("mektupIpucu"), b = $("devam"), dinle = $("dinleBtn");
   m.innerHTML = ""; b.classList.remove("gor"); dinle.classList.remove("gor"); ipucu.classList.remove("gor");
-  C.mektup.forEach((s) => { const p = document.createElement("p"); p.textContent = s; m.append(p); });
+  (C.mektup || []).forEach((s) => { const p = document.createElement("p"); p.textContent = s; m.append(p); });
   if (C.imza) { const imza = document.createElement("p"); imza.className = "imza"; imza.textContent = C.imza; m.append(imza); }
   const ps = [...m.children];
   let i = 0, son = 0;
@@ -1372,7 +1372,7 @@ async function finalKalp() {
   await bekle(3200);
 }
 function finalYazilari() {
-  $("finalYazi").textContent = C.final;
+  $("finalYazi").textContent = C.final || "";
   $("finalAlt").textContent = toplam > 0 ? String(C.finalKalp || "").replace("{sayi}", toplam) : "";
   katman("finalKatman", true);
   titre([40, 80, 40, 80, 120]);
