@@ -37,7 +37,9 @@
     if (!src || /\.svg(\?|#|$)|^data:image\/svg/i.test(src)) return Promise.resolve(src);
     const anahtar = src + "|" + maks;
     if (kucukler[anahtar]) return kucukler[anahtar];
-    const is = () => new Promise((r) => {
+    const is = () => new Promise((r0) => {
+      let bitti = false; const r = (u) => { if (!bitti) { bitti = true; clearTimeout(zz); r0(u); } };
+      const zz = setTimeout(() => r(src), 15000);                   // ağ takılırsa sıradakiler beklemesin
       const i = new Image();
       i.onload = () => {
         try {
