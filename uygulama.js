@@ -727,6 +727,7 @@ function resimYukle(src) {
     const i = new Image();
     i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => r(i));
     i.onerror = () => r(null); i.src = src;
+    setTimeout(() => r(null), 15000);               // takılan indirme hikâyeyi boş ekranda bekletmesin
   });
 }
 // HTML'de gösterilen fotoğraflar küçültülmüş kopyadan (oyunlar.js: resimKucuk)
@@ -883,7 +884,11 @@ function akisOku() {
   } catch (e) { return null; }
 }
 // "baştan izle": bir sonraki açılışta ana ekran yerine her şey baştan
-function bastanIzle() { akisSil(); try { sessionStorage.setItem("3ocak-bastan", "1"); } catch (e) {} location.reload(); }
+function bastanIzle() {
+  akisSil(); try { sessionStorage.setItem("3ocak-bastan", "1"); } catch (e) {}
+  // önizlemede adim/sifirla adreste kalırsa baştan izle yine aynı sahneye atlar ya da kayıtları siler
+  try { const u = new URL(location.href); u.searchParams.delete("adim"); u.searchParams.delete("sifirla"); location.replace(u.href); } catch (e) { location.reload(); }
+}
 // yanlışlıkla dokunulmasın: ilk dokunuşta "emin misin?", 3 sn içinde ikinci dokunuşta baştan
 function bastanOnayli(b) {
   let zaman = 0;
@@ -1093,6 +1098,7 @@ function muzikBaslat(sira, ms = 4000) {
 // Defter şifreleri (oyunlar.js) bir sırra bağlı şarkıyı çaldırır: n = icerik.js'teki sıra (1'den)
 window.sarkiCal = (n) => {
   const i = noIdx(n); if (i < 0) return;
+  if (bekleyisModu && SAKLI(i)) return;          // K. gibi 3 Ocak şarkıları bekleyişte (şifre açılsa da) çalmaz
   istenen = true; muzikBasladi = true;
   if (i === sIdx && !simdiki().paused) return cal();
   gec(i, 1500);
@@ -1236,7 +1242,7 @@ function ipucuYerles() {
 
 // ───────────── 2) zarf ─────────────
 async function zarfAsamasi() {
-  uyanikTut();
+  uyanikTut(); geriKur();
   const once = asama;
   asama = "zarf";
   katman("bekle", false); $("kalpSayac").classList.add("gizli");
@@ -1537,7 +1543,7 @@ const anilarBaslat = (evden, bas = 0) => (GL ? anilar(evden, bas) : duzAnilar(ev
 // sade sürüm: fotoğraflar alt alta, kaydırarak
 function duzAnilar(evden = false, bas = 0) {
   asama = "anilar"; anilarGeri = evden ? () => { katman("duzAnilar", false); ev(); } : null;
-  if (!evden) akisYaz("anilar", 0);
+  if (!evden) akisYaz("anilar", bas);
   const k = $("duzAnilar"), l = $("duzListe");
   if (!l.children.length) {
     for (const f of C.fotograflar || []) {
@@ -1711,6 +1717,7 @@ async function finalKalp(evden = false, canli = () => true) {
   // kamera daha yerine oturmadan yıldızlar toplanmaya başlar; kalp tamamlanırken ilk büyük atış ve pırıltı, sonra yazı
   kameraGit(kamP, merkez, 3.2);
   await bekle(1700);
+  if (!canli()) return;
   const m0 = yMat.uniforms.uMorf.value;
   tween(5.2, (k) => (yMat.uniforms.uMorf.value = m0 + (1 - m0) * k), (k) => k * k * (3 - 2 * k), "morf");
   await bekle(3750);
@@ -1809,7 +1816,7 @@ function ev() {
       const b = document.createElement("button"); b.className = "ev-btn"; b.type = "button";
       b.innerHTML = `<span class="ev-ikon"></span><span class="ev-ad"></span>`;
       b.firstChild.textContent = ikon; b.lastChild.textContent = Y(y);
-      b.onclick = () => { titre(8); f(); };
+      b.onclick = () => { titre(8); geriKur(); f(); };
       menu.append(b);
     });
     $("evBastan").textContent = Y("bastanIzle");
@@ -2098,9 +2105,15 @@ addEventListener("resize", () => {
 // Açık panel kapanır; anılarda bir önceki fotoğrafa; ana ekrandan açılan mektup/anılar/final ana ekrana döner.
 // Hikâyenin ortasında (zarf, giriş, mektup, final) hiçbir şey olmaz. Yalnız ana ekranda ve geri sayımda, kapatılacak
 // bir şey yoksa geri hareketi siteden çıkar.
+let geriAcik = false;
+function geriKur() {
+  if (geriAcik) return;
+  try { history.pushState({ uc: 1 }, ""); addEventListener("popstate", geriHareketi); geriAcik = true; } catch (e) {}
+}
+addEventListener("pageshow", (e) => { if (e.persisted && asama !== "yukle") geriKur(); });
 function geriHareketi() {
   const oyunAcik = !$("oyunPanel").classList.contains("gizli"), gelecekAcik = !$("gelecekKatman").classList.contains("gizli");
-  if (!oyunAcik && !gelecekAcik && (asama === "ev" || asama === "bekle")) { removeEventListener("popstate", geriHareketi); history.back(); return; }
+  if (!oyunAcik && !gelecekAcik && (asama === "ev" || asama === "bekle")) { removeEventListener("popstate", geriHareketi); geriAcik = false; history.back(); return; }
   try { history.pushState({ uc: 1 }, ""); } catch (e) {}
   if (oyunAcik) return window.OYUN && OYUN.panelKapat();
   if (gelecekAcik) return gelecekKapat();
@@ -2163,13 +2176,14 @@ function onizlemeUyarisi() {
   $("kapiYazi").textContent = Y(ky); $("kapiAlt").textContent = Y(ka);
   const kb = $("kapiBastan");
   if (DEVAM && Y("kapiBastan")) { kb.textContent = Y("kapiBastan"); kb.classList.remove("gizli"); }
+  if (window.__kurtarildi) return;
   yk.classList.add("hazir"); window.__uygHazir = 1;
   const bastanSecildi = await new Promise((r) => yk.addEventListener("pointerup", function f(e) {
     yk.removeEventListener("pointerup", f); r(!!(DEVAM && e.target.closest && e.target.closest("#kapiBastan")));
   }));
   titre(20);
   // Geri hareketi (kenardan kaydırma / geri tuşu) siteden çıkarmasın: bir adım geri gider ya da paneli kapatır
-  try { history.pushState({ uc: 1 }, ""); addEventListener("popstate", geriHareketi); } catch (e) {}
+  geriKur();
   let devam = DEVAM;
   if (bastanSecildi) { devam = null; akisSil(); bekleyisModu = true; if (liste.length) listeBasi(bekleyisBasi()); }
   if (devam) sesAcilisaHazirla();
