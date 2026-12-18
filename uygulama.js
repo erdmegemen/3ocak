@@ -1003,10 +1003,19 @@ function zarfYerles() {
 }
 function ipucuYerles() {
   const d = rig.pos.z, gor = 2 * d * tanYari(), gen = gor * camera.aspect;
+  // Kartların alt kenarı "dokunabilirsin" yazısının (yatayda çaların) üstünde kalsın; yatayda gün düğmelerinin altına sığsın.
+  const yh = innerHeight || 1, yatay = camera.aspect > 1.15;
+  const r = (id) => { const e = $(id); const b = e && e.getBoundingClientRect(); return b && b.height ? b : null; };
+  const ipY = r("dokunYazi"), cal = r("calar"), gun = r("gunler");
+  const altSinir = ((yatay ? cal && cal.top : ipY && ipY.top) || yh * 0.95) - 6;
   ipucuKartlari.forEach((m, i) => {
-    const s = Math.min(0.62, (gen * 0.42) / PW);
+    let s = Math.min(0.62, (gen * 0.42) / PW);
     const n = ipucuKartlari.length;
-    m.userData.ev = new THREE.Vector3(n === 1 ? 0 : (i - (n - 1) / 2) * gen * 0.46, rig.pos.y - gor * 0.29, 0.8);
+    let merkez = 0.79;                                        // kart merkezinin ekrandaki yeri (üstten oran)
+    const yar = () => (PH * s * 1.08) / gor / 2;              // kartın yarı yüksekliği (ekran oranı)
+    if (yatay && gun) { const ust = (gun.bottom + 6) / yh, alt = altSinir / yh; if (alt > ust) s = Math.min(s, ((alt - ust) * gor) / (PH * 1.08)); merkez = (ust + alt) / 2; }
+    else if (merkez + yar() > altSinir / yh) merkez = altSinir / yh - yar();
+    m.userData.ev = new THREE.Vector3(n === 1 ? 0 : (i - (n - 1) / 2) * gen * (yatay ? 0.62 : 0.46), rig.pos.y - (merkez - 0.5) * gor, 0.8);
     m.userData.evRot = (i % 2 ? 1 : -1) * 0.12;
     m.userData.s = s;
     m.position.copy(m.userData.ev); m.scale.setScalar(s);
