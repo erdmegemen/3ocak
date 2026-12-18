@@ -11,8 +11,9 @@
     // Kapı hazır olduktan sonraki hatalar uygulamanın kendi işi (orada kendi yedekleri var)
     if (window.__uygHazir || bitti) return;
     var dosya = (e && e.filename) || "";
-    // modül hiç başlamadıysa (sözdizimi/içe aktarma hatası) ya da uygulama/three içinden geldiyse
-    if (!window.__uyg || /uygulama|three|dosyalar\//.test(dosya)) setTimeout(kurtar, 300);
+    // sadece uygulama/three içinden gelen hatalar (başka betiklerin — ör. tarayıcı eklentisi — hataları sayılmaz;
+    // modül hiç başlamazsa aşağıdaki süre dolunca zaten devreye girilir)
+    if (/uygulama|three/.test(dosya)) setTimeout(kurtar, 300);
   }
   window.addEventListener("error", modulHatasi);
   window.addEventListener("unhandledrejection", function (e) {
