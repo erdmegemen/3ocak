@@ -192,15 +192,17 @@ const bulutlar = [];
 
 // kayan yıldızlar
 const kayanlar = [];
+const kayanGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(-7, 2.5, 0)]);
 function kayanYildiz() {
-  const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(-7, 2.5, 0)]);
+  setTimeout(kayanYildiz, rnd(4000, 11000));
+  // Sekme arkadayken (çizim durur ama zamanlayıcı sürer) ya da WebGL yokken birikmesin
+  if (!GL || document.hidden || kayanlar.length > 2) return;
   const m = new THREE.LineBasicMaterial({ color: 0xfff6e0, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, fog: false });
-  const l = new THREE.Line(geo, m);
+  const l = new THREE.Line(kayanGeo, m);
   const ileri = new THREE.Vector3(); camera.getWorldDirection(ileri);
   l.position.copy(camera.position).addScaledVector(ileri, 70).add(new THREE.Vector3(rnd(-25, 30), rnd(8, 30), 0));
   scene.add(l);
   kayanlar.push({ l, v: new THREE.Vector3(rnd(-55, -35), rnd(-22, -12), 0), t: 0 });
-  setTimeout(kayanYildiz, rnd(4000, 11000));
 }
 setTimeout(kayanYildiz, 2500);
 
@@ -582,6 +584,12 @@ const arkaMat = new THREE.MeshBasicMaterial({ map: arkaTex });
 const haleTex = tuval(256, 300, (x, w, h) => bulanik(x, "rgba(255,255,255,1)", 34, (c) => c.rect(w * 0.2, h * 0.19, w * 0.6, h * 0.62)));
 const hale = new THREE.Mesh(new THREE.PlaneGeometry(PW * 1.75, PH * 1.6), new THREE.MeshBasicMaterial({ map: haleTex, color: 0xffc2cf, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
 hale.position.z = -0.04; hale.raycast = () => {};
+// sahneden çıkan polaroidin kendine ait GPU kaynakları (ortak kenar/arka malzemesi hariç)
+function polaroidAt(m) {
+  const on = m.material[4];
+  if (on) { on.map && on.map.dispose(); on.dispose(); }
+  m.geometry.dispose();
+}
 async function polaroidYap(f) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(PW, PH, 0.03), [kenarMat, kenarMat, kenarMat, kenarMat, new THREE.MeshBasicMaterial({ map: await polaroidDoku(f) }), arkaMat]);
   return m;
@@ -892,6 +900,7 @@ async function ipuclariGuncelle() {
     gosterilenIpucu.add(i);
     if (GL) {
       const m = await polaroidYap(ip);
+      if (asama !== "bekle") { polaroidAt(m); continue; }     // bu arada zarf açıldıysa sahneye ekleme
       m.userData = { i: ipucuKartlari.length, odak: false };
       scene.add(m); ipucuKartlari.push(m); yeni = m;
     } else {
@@ -945,7 +954,8 @@ async function zarfAsamasi() {
   const once = asama;
   asama = "zarf";
   katman("bekle", false); $("kalpSayac").classList.add("gizli");
-  ipucuKartlari.forEach((m) => tween(1.2, (k) => m.position.y = m.userData.ev.y - k * 8).then(() => scene.remove(m)));
+  ipucuKartlari.forEach((m) => { const y0 = m.position.y; tween(1.2, (k) => (m.position.y = y0 - k * 8)).then(() => { scene.remove(m); polaroidAt(m); }); });
+  ipucuKartlari.length = 0; $("bekle").classList.remove("odakta");
   if (once === "bekle") { const p0 = rig.pos.clone(); zarfYerles(); const p1 = rig.pos.clone(); rig.pos.copy(p0); kameraGit(p1, new THREE.Vector3(0, 0, 0), 2); }
   else zarfYerles();
   $("zarfYazi").textContent = C.zarf;
@@ -1094,6 +1104,11 @@ addEventListener("keydown", (e) => {
   else if (e.key === "ArrowLeft") anilarTus(-1);
 });
 let yenidenYerles = null;
+// i. anı kartının derinliği. Mektup ve final kameraları son kartın biraz ötesine bakar; kartlar yüklenmeden
+// (ana ekrandan mektup) ya da hiç fotoğraf yokken de aynı yer bulunur.
+const kartZ = (i) => -52 - i * 17;
+const sonKartZ = () => kartZ(Math.max(0, (C.fotograflar || []).length - 1));
+let anilarOturum = 0;
 // Kartlar bir kez kurulur (zarf beklerken önceden: doruk anında bekleme olmasın)
 let kartlarSoz = null;
 const kartlariKur = () => (kartlarSoz ||= kartlariYap());
@@ -1103,7 +1118,7 @@ async function kartlariYap() {
     m.visible = false;
     renderer.initTexture && renderer.initTexture(m.material[4].map);    // GPU'ya şimdiden yükle
     await bekle(60);
-    const p = new THREE.Vector3(Math.sin(i * 1.7) * 2.8, Math.cos(i * 1.1) * 1.3, -52 - i * 17);
+    const p = new THREE.Vector3(Math.sin(i * 1.7) * 2.8, Math.cos(i * 1.1) * 1.3, kartZ(i));
     m.position.copy(p);
     m.userData = { ev: p.clone(), rotY: -Math.sin(i * 1.7) * 0.35, rotZ: rnd(-0.1, 0.1), faz: Math.random() * 6, parlak: 0.6 };
     m.rotation.set(0, m.userData.rotY, m.userData.rotZ);
@@ -1117,9 +1132,10 @@ async function anilar(evden = false) {
   $("fotoIpucu").style.opacity = "";
   $("evDonBtn").classList.toggle("gizli", !evden);
   katman("fotoKatman", true);
-  let sira = -1, mesgul = false;
+  let sira = -1, mesgul = false, yerlesBekliyor = false;
+  const oturum = ++anilarOturum, canli = () => oturum === anilarOturum && asama === "anilar";
   const git = async (yeni) => {
-    if (mesgul || yeni < 0 || asama !== "anilar") return;
+    if (mesgul || yeni < 0 || !canli()) return;
     if (yeni >= anilarKart.length) { dokunmaDinleyici = null; katman("fotoKatman", false); evden ? ev() : mektup(); return; }
     mesgul = true;
     const eski = anilarKart[sira];
@@ -1131,14 +1147,17 @@ async function anilar(evden = false) {
     const r0 = m.rotation.y, z0 = m.rotation.z;
     tween(2.2, (k) => { m.rotation.y = r0 * (1 - k); m.rotation.z = z0 * (1 - k); });
     await kameraGit(new THREE.Vector3(p.x * 0.85, p.y * 0.85 - 0.12, p.z + d), new THREE.Vector3(p.x, p.y - 0.12, p.z), sira === 0 ? 3 : 2.4, yumusak, 0.45);
+    mesgul = false;
+    if (!canli()) return;          // bu arada ana ekrana dönüldüyse (ya da anılar yeniden açıldıysa) eski geçiş burada biter
     m.userData.odak = true; m.add(hale);
     if (sira > 1) $("fotoIpucu").style.opacity = 0;
-    mesgul = false;
+    if (yerlesBekliyor) { yerlesBekliyor = false; yenidenYerles(); }   // geçiş sırasında ekran döndüyse
   };
   dokunmaDinleyici = ({ kaydir }) => git(kaydir > 0 ? sira - 1 : sira + 1);
   anilarTus = (d) => git(sira + d);
   yenidenYerles = () => {
-    const m = anilarKart[sira]; if (!m || mesgul) return;
+    const m = anilarKart[sira]; if (!m) return;
+    if (mesgul) { yerlesBekliyor = true; return; }
     const p = m.userData.ev, d = sigdir(PW * 1.25, PH * 1.32);
     kameraGit(new THREE.Vector3(p.x * 0.85, p.y * 0.85 - 0.12, p.z + d), new THREE.Vector3(p.x, p.y - 0.12, p.z), 0.6);
   };
@@ -1173,10 +1192,7 @@ let mektupIleri = null;
 async function mektup(evden = false) {
   asama = "mektup";
   if (C.mektupSarkisi && istenen) muzikBaslat(C.mektupSarkisi, 3000);
-  if (GL && anilarKart.length) {
-    const son = anilarKart[anilarKart.length - 1].userData.ev;
-    kameraGit(new THREE.Vector3(0, 6, son.z - 4), new THREE.Vector3(0, 0, son.z - 60), evden ? 2.5 : 4);
-  }
+  if (GL) { const z = sonKartZ(); kameraGit(new THREE.Vector3(0, 6, z - 4), new THREE.Vector3(0, 0, z - 60), evden ? 2.5 : 4); }
   const m = $("mektupMetin"), mk = $("mektup"), ipucu = $("mektupIpucu"), b = $("devam"), dinle = $("dinleBtn");
   m.innerHTML = ""; b.classList.remove("gor"); dinle.classList.remove("gor"); ipucu.classList.remove("gor");
   C.mektup.forEach((s) => { const p = document.createElement("p"); p.textContent = s; m.append(p); });
@@ -1254,6 +1270,13 @@ $("dinleBtn").onclick = () => {
 // ───────────── 6) final: yıldızlar kalp olur ─────────────
 const kalpIsik = new THREE.Sprite(new THREE.SpriteMaterial({ map: yumusakNokta, color: 0xff6f8f, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
 // kalp atışı: iki vuruş, sonra sessizlik
+let finalCerceve = null;     // telefon finalde döndürülürse kalp ekrana yeniden sığdırılır
+function finalSigdir() {
+  if (!finalCerceve) return;
+  const { merkez, S } = finalCerceve, t = tanYari();
+  const d = Math.max(S / (2 * t * camera.aspect * 0.42), S / (2 * t * 0.36));
+  kameraGit(new THREE.Vector3(merkez.x, merkez.y, merkez.z + d), merkez, 0.8);
+}
 const nabiz = (t) => { const f = (t / 1.15) % 1; return Math.exp(-Math.pow((f - 0.04) * 14, 2)) + 0.6 * Math.exp(-Math.pow((f - 0.25) * 14, 2)); };
 async function final() {
   asama = "final";
@@ -1264,8 +1287,8 @@ async function final() {
   finalYazilari();
 }
 async function finalKalp() {
-  const son = anilarKart[anilarKart.length - 1].userData.ev;
-  const kamP = new THREE.Vector3(0, 0, son.z - 30), merkez = new THREE.Vector3(0, 0, son.z - 100);
+  const sonZ = sonKartZ();
+  const kamP = new THREE.Vector3(0, 0, sonZ - 30), merkez = new THREE.Vector3(0, 0, sonZ - 100);
   const uzak = kamP.z - merkez.z;
   const gor = 2 * uzak * tanYari();
   const S = Math.min(gor * camera.aspect * 0.42, gor * 0.36);
@@ -1288,6 +1311,7 @@ async function finalKalp() {
   kalpIsik.position.set(merkez.x, merkez.y + gor * 0.06, merkez.z - 4);
   kalpIsik.scale.set(S * 3.4, S * 3.2, 1);
   scene.add(kalpIsik);
+  finalCerceve = { merkez, S };
   scene.remove(...anilarKart.filter((m) => m.position.z > kamP.z + 2));
   await kameraGit(kamP, merkez, 3.2);
   tween(6, (k) => (yMat.uniforms.uMorf.value = k), (k) => k * k * (3 - 2 * k));
@@ -1330,7 +1354,7 @@ function ev() {
     $("evAlt").textContent = Y("evAlt");
     const menu = $("evMenu"), oy = $("evOyunlar");
     const sec = [
-      ["💌", "evMektup", async () => { katman("evKatman", false); jiroBaslat(); if (GL) await kartlariKur(); mektup(true); }],
+      ["💌", "evMektup", () => { katman("evKatman", false); jiroBaslat(); mektup(true); }],
       ["📷", "evAnilar", () => { katman("evKatman", false); jiroBaslat(); anilarBaslat(true); }],
     ];
     if (window.OYUN) sec.push(["🎟️", "evKuponlar", () => OYUN.kuponlariGoster()]);
@@ -1353,6 +1377,8 @@ function ev() {
   }
   gelecekGoster($("evKatman"));
   katman("evKatman", true);
+  // Anılar açılınca fotoğraflar beklenmesin (büyük JPG'lerde boş ekran kalmasın): ana ekrandayken arkada hazırlanır
+  if (GL && ilk) setTimeout(() => asama === "ev" && kartlariKur(), 2500);
 }
 
 // ───────────── geleceğe mektup (belli bir tarihte açılır) ─────────────
@@ -1506,7 +1532,7 @@ function dongu(now) {
     const s = kayanlar[i]; s.t += dt;
     s.l.position.addScaledVector(s.v, dt);
     s.l.material.opacity = Math.max(0, 1 - s.t / 1.1);
-    if (s.t > 1.1) { scene.remove(s.l); s.l.geometry.dispose(); kayanlar.splice(i, 1); }
+    if (s.t > 1.1) { scene.remove(s.l); s.l.material.dispose(); kayanlar.splice(i, 1); }
   }
   kalpleriGuncelle(dt);
   renderer.render(scene, camera);
@@ -1519,6 +1545,7 @@ addEventListener("resize", () => {
   if (asama === "bekle") { zarfYerles(); ipucuYerles(); }
   else if (asama === "zarf") zarfYerles();
   else if (asama === "anilar" && yenidenYerles) yenidenYerles();
+  else if (asama === "final") finalSigdir();
 });
 
 // ───────────── önizleme uyarısı ─────────────
