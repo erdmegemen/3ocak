@@ -385,3 +385,15 @@
   .oyun-kalpler.kalpler-bitti .hafiza-sonuc::before,.kupon-kullanildi.yeni span,.kupon-odak-sahne{animation:none!important}
   .kupon.secilir{transition:none}
 }
+/* yatay telefon: defter şifresi paneli tek bakışta sığsın; kupon listesi ipucu çalardan bağımsız */
+@media (orientation:landscape) and (max-height:520px){
+  .sir-kilit{zoom:.72;margin:6px auto 2px}
+  .sir-form{margin-top:0}
+  .sir-girdi{font-size:clamp(28px,9vh,34px)}
+  .sir-ac{margin-top:8px}
+  .sir-tepki{margin-top:4px}
+  .sir-polaroid{width:min(40%,200px,44dvh);margin:6px auto 8px}
+  .sir-yazi p{font-size:clamp(20px,6.4vh,24px)}
+  .kupon-liste .kupon{margin:8px 0}
+  .sarki-satir{padding:7px 12px}
+}

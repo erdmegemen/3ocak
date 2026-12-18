@@ -493,7 +493,12 @@ html.duz #zarfKatman.aciliyor .duz-zarf{opacity:0;transform:scale(1.25);transiti
   .sayac{margin-top:1.8vh;padding:.9vh clamp(12px,4vw,22px)}
   .sayac b{font-size:clamp(20px,6.6vw,30px)}
   .gunler{margin-top:10px}
-  #bekle > .dokun{margin-bottom:62px}
+  /* ipucu çiplerin hemen altında: zarf (WebGL) çiplerle çalar arasındaki boşluğa yerleşir, yazı zarfın üstüne binmez
+     (zarfYerles #gunler kutusunun altını ölçer: iç boşluk ipucunun yerini ayırır) */
+  html:not(.duz) #bekle{justify-content:flex-start}
+  html:not(.duz) #bekle .gunler{padding-bottom:34px}
+  html:not(.duz) #bekle > .dokun{margin:-28px 0 0}
+  html.duz #bekle > .dokun{margin-bottom:62px}
 }
 /* Great Vibes'ın uzun harfleri (İ'nin noktası, ğ'nin kuyruğu) altın degradenin kutusundan taşmasın */
 .baslik{padding:.22em .25em .12em;margin:-.22em 0 -.12em}
@@ -541,3 +546,83 @@ body{-webkit-touch-callout:none}
 #zarfKatman.tutuluyor #zarfYazi{opacity:.75!important;animation:none}
 .kapi-bastan{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(8vh + env(safe-area-inset-bottom));margin:0;min-height:44px;padding:10px 18px;opacity:.7}
 .kapi-bastan.gizli{display:none}
+
+/* ───────────── yatay telefon (≈667–844 × 360–390) ve küçük dikey ekran (320×568, 360×640) düzeni ───────────── */
+/* ortak kural: alt sıra çalara aittir. Sağ alt köşe çalar; sol alt köşe (varsa) "geleceğe mektup"; içerik bunların üstünde kalır */
+@media (orientation:landscape) and (max-height:520px){
+  /* çalar: yatayda kısa, şarkı adı kısalır (düğmeler aynı) */
+  .calar{max-width:min(36vw,236px)}
+  .calar.yt{max-width:min(50vw,300px)}
+  .sarki-not{max-width:min(44vw,300px);bottom:calc(62px + env(safe-area-inset-bottom))}
+
+  /* geri sayım: solda tarih + başlık + altyazı, sağda sayaç; altında gün çipleri */
+  #bekle .ust{display:grid;grid-template-columns:auto auto;grid-template-areas:"tarih sayac" "baslik sayac" "alt sayac" "gunler gunler";
+    column-gap:clamp(18px,4vw,48px);align-items:center;justify-items:center;margin-top:1.5vh}
+  #bekle .ust-tarih{grid-area:tarih;margin-bottom:0;font-size:11px}
+  #bekle .baslik{grid-area:baslik;font-size:clamp(30px,10.5vh,46px);line-height:1.1}
+  #bekle .ust .altyazi{grid-area:alt;margin-top:4px;font-size:13px;line-height:1.4;max-width:21em}
+  #bekle .sayac{grid-area:sayac;margin-top:0;padding:8px clamp(12px,2.4vw,20px);gap:clamp(4px,1vw,8px)}
+  #bekle .sayac div{min-width:clamp(44px,7vw,56px)}
+  #bekle .sayac b{font-size:clamp(24px,7.4vh,32px)}
+  #bekle .gunler{grid-area:gunler;margin-top:clamp(12px,4vh,20px)}
+  /* ipucu çiplerin hemen altında: zarf (WebGL) çiplerle çalar arasındaki boşluğa yerleşir, yazı zarfın üstüne binmez
+     (zarfYerles #gunler kutusunun altını ölçer: iç boşluk ipucunun yerini ayırır) */
+  html:not(.duz) #bekle{justify-content:flex-start}
+  html:not(.duz) #bekle .gunler{padding-bottom:34px}
+  html:not(.duz) #bekle > .dokun{margin:-28px 0 0}
+  html.duz #bekle > .dokun{margin-bottom:62px}
+
+  /* giriş cümleleri: daha sakin boy, uzun satır */
+  .giris p{font-size:clamp(20px,6.6vh,28px);margin:8px auto;max-width:26em}
+  .giris p:first-child{font-size:clamp(34px,12vh,50px);max-width:18em}
+
+  /* mektup: ipucu kâğıdın sol kenarına hizalı, çalarla aynı hizaya düşmez */
+  #mektupKatman .mektup-ipucu{align-self:center;width:min(92vw,540px);text-align:left;padding-left:6px}
+
+  /* final: başlık, kalp cümlesi ve düğmeler tek sütunda; geleceğe mektup sol altta */
+  #finalKatman .final-btnler{position:static;margin-top:clamp(10px,4vh,18px);padding:0;gap:12px}
+  #finalKatman .final-btnler .ince-btn{margin:0}
+  #finalKatman .gelecek-btn{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));margin:0}
+  #finalAlt{margin-top:6px}
+
+  /* ana ekran: kartlar alçak, "baştan izle" alt ortada, geleceğe mektup sol altta (çalar sağ altta) */
+  #evKatman{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  #evKatman .baslik{font-size:clamp(28px,9vh,46px)}
+  .ev-menu{margin-top:clamp(6px,2.4vh,14px)}
+  .ev-btn{min-height:0;padding:8px 4px 7px;gap:3px;font-size:14px;border-radius:16px}
+  .ev-ikon{font-size:20px}
+  .ev-oyunlar{margin-top:10px}
+  .ev-oyunlar .gun{padding:6px 12px;font-size:13px}
+  #evKatman #evAltBtnler{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom))}
+  #evKatman #evAltBtnler .ince-btn{margin:0}
+  #evKatman .gelecek-btn{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));margin:0}
+  #evKatman.ev-ekli .gelecek-btn{margin:0}
+}
+/* daha dar yatay (≈667): alt sıra sığsın diye geleceğe mektup ve "baştan izle" biraz incelir */
+@media (orientation:landscape) and (max-height:520px) and (max-width:700px){
+  #evKatman #evAltBtnler .ince-btn,#evKatman .gelecek-btn,#finalKatman .gelecek-btn{padding:9px 18px;font-size:14px}
+}
+
+/* kısa dikey ekran: alt 64px çalara kalır, içerik üstünde toplanır */
+@media (orientation:portrait) and (max-height:700px){
+  #mektupKatman{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  #mektupKatman .mektup{max-height:calc(100vh - 130px);max-height:calc(100dvh - 130px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  #evKatman{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+  .ev-menu{margin-top:2.2vh;gap:8px}
+  .ev-menu .ev-btn{flex-basis:calc((100% - 16px) / 3)}
+  .ev-btn{min-height:0;padding:10px 4px 9px;gap:4px;font-size:14px}
+  .ev-ikon{font-size:21px}
+  #evKatman .final-btnler .ince-btn,#evKatman.ev-ekli .final-btnler .ince-btn{margin-top:2.2vh}
+  #evKatman .gelecek-btn{margin-top:8px}
+  .ev-oyunlar{margin-top:10px}
+  /* oyun çipleri açıkken: ikinci birlikte satırı ve zarf başlığı yer açar */
+  #evKatman:has(#evOyunlar:not([hidden])) .ev-birlikte small,#evKatman:has(#evOyunlar:not([hidden])) .ev-zarflar-baslik{display:none}
+  #evKatman:has(#evOyunlar:not([hidden])) .ev-btn{flex-direction:row;justify-content:center;gap:5px;min-width:0;padding:8px 4px;line-height:1.15}
+  #evKatman:has(#evOyunlar:not([hidden])) .ev-ikon{font-size:17px}
+  #evKatman:has(#evOyunlar:not([hidden])) .ev-zarflar{margin-top:6px}
+  #finalKatman .gelecek-btn{margin-top:10px}
+}
+@media (orientation:portrait) and (max-width:370px){
+  #finalKatman .final-btnler{gap:8px}
+  #finalKatman .final-btnler .ince-btn{padding:9px 18px;font-size:15px}
+}
