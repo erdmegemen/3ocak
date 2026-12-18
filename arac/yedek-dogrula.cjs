@@ -29,7 +29,8 @@ const senaryolar = [
     const hatalar = [];
     p.on("pageerror", (e) => hatalar.push("pageerror: " + e.message));
     p.on("console", (m) => m.type() === "error" && hatalar.push("console: " + m.text()));
-    p.on("requestfailed", (r) => hatalar.push("istek: " + r.url().slice(0, 120) + " " + (r.failure() || {}).errorText));
+    // ERR_ABORTED medya isteklerinde normal (preload "metadata" → "auto" geçişinde tarayıcı isteği yeniler)
+    p.on("requestfailed", (r) => { const h = (r.failure() || {}).errorText; if (h === "net::ERR_ABORTED" && /\.(mp3|m4a)$/.test(r.url())) return; hatalar.push("istek: " + r.url().slice(0, 120) + " " + h); });
     await p.goto(pathToFileURL(giris).href + s.q);
     await bekle(2500);
     await p.mouse.click(195, 422); // giriş kapısı: ortaya bir dokunuş
