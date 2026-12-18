@@ -1,5 +1,6 @@
 import * as THREE from "./lib/three.module.min.js";
 
+window.__uyg = 1;       // kurtar.js: modül çalışmaya başladı (yüklenemezse sade yedek akış devreye girer)
 const C = window.ICERIK;
 const Y = (k, d = {}) => String((C.yazilar || {})[k] ?? "").replace(/\{(\w+)\}/g, (_, a) => d[a] ?? "");
 const $ = (id) => document.getElementById(id);
@@ -1126,7 +1127,7 @@ async function kartlariYap() {
   }
 }
 async function anilar(evden = false) {
-  asama = "anilar";
+  asama = "anilar"; anilarEvden = evden;
   await kartlariKur();
   anilarKart.forEach((m) => { m.userData.odak = false; m.visible = true; });
   $("fotoIpucu").style.opacity = "";
@@ -1438,17 +1439,33 @@ function uyarla(ms) {
   if (olcum.adim === 1) { kalite = Math.min(kalite, 1); pikselAyarla(); }
   else if (olcum.adim === 2) { kalite = 0.75; pikselAyarla(); bulutlar.forEach((b) => (b.visible = false)); }
 }
+// Çizimde üst üste hata olursa (sürücü/gölgelendirici sorunu) sade sürüme geçilir: sahneler tween'lerle ilerlemeye devam eder,
+// HTML katmanları (CSS gökyüzü, HTML zarf, fotoğraf listesi) görünür. Böylece ekran hiçbir zaman donup kalmaz.
+let cizimHata = 0, anilarEvden = false;
+function grafikDus(e) {
+  if (!GL) return;
+  console.warn("WebGL kapatıldı, sade sürüme geçiliyor", e);
+  GL = false; document.documentElement.classList.add("duz");
+  hale.parent && hale.parent.remove(hale);
+  if (asama === "bekle") { gosterilenIpucu.clear(); ipuclariGuncelle(); }
+  else if (asama === "anilar") { katman("fotoKatman", false); dokunmaDinleyici = null; anilarTus = null; duzAnilar(anilarEvden); }
+}
 function dongu(now) {
+  requestAnimationFrame(dongu);          // önce: aşağıda bir hata olsa da döngü (ve sahne ilerlemesi) durmasın
   const ms = now - onceki;
   const dt = Math.min(0.05, ms / 1000); onceki = now;
   const t = now / 1000;
   for (let i = tweens.length - 1; i >= 0; i--) {
     const tw = tweens[i], k = Math.max(0, Math.min(1, (now - tw.t0) / tw.sure));
-    tw.fn(tw.ease(k));
+    try { tw.fn(tw.ease(k)); } catch (e) { console.error(e); tweens.splice(i, 1); tw.res(); continue; }
     if (k >= 1) { tweens.splice(i, 1); tw.res(); }
   }
   tutmaIsle(dt, now);
-  if (!GL) { requestAnimationFrame(dongu); return; }
+  if (!GL) return;
+  try { sahneCiz(now, ms, dt, t); cizimHata = 0; }
+  catch (e) { console.error(e); if (++cizimHata >= 3) grafikDus(e); }
+}
+function sahneCiz(now, ms, dt, t) {
   uyarla(ms);
   egim.x += (egim.hx - egim.x) * Math.min(1, dt * 4);
   egim.y += (egim.hy - egim.y) * Math.min(1, dt * 4);
@@ -1535,8 +1552,7 @@ function dongu(now) {
     if (s.t > 1.1) { scene.remove(s.l); s.l.material.dispose(); kayanlar.splice(i, 1); }
   }
   kalpleriGuncelle(dt);
-  renderer.render(scene, camera);
-  requestAnimationFrame(dongu);
+  if (!baglamKayip) renderer.render(scene, camera);
 }
 
 addEventListener("resize", () => {
@@ -1587,13 +1603,15 @@ function onizlemeUyarisi() {
   $("tekrar").textContent = Y("bastanIzle");
   $("kuponlar").textContent = Y("finalKuponlar");
   $("grafikUyari").onclick = () => location.reload();
-  try { await Promise.all(["60px Caveat", "150px 'Great Vibes'", "italic 24px 'Playfair Display'"].map((f) => document.fonts.load(f))); } catch (e) {}
-  zarfKur();
+  // Yazı tipleri (zarf ve polaroid dokularında kullanılır) beklenir; ağ takılırsa en fazla 6 sn
+  try { await Promise.race([Promise.all(["60px Caveat", "150px 'Great Vibes'", "italic 24px 'Playfair Display'"].map((f) => document.fonts.load(f))), bekle(6000)]); } catch (e) {}
+  if (window.__kurtarildi) return;      // bu arada kurtar.js sade akışı başlattıysa ikinci kez kurma
+  try { zarfKur(); } catch (e) { grafikDus(e); }
   requestAnimationFrame(dongu);
   // Giriş kapısı: tarayıcılar sesi ancak bir dokunuştan sonra açtığı için ilk dokunuşla müzik başlar.
   const yk = $("yukleniyor");
   $("kapiYazi").textContent = Y("kapiYazi"); $("kapiAlt").textContent = Y("kapiAlt");
-  yk.classList.add("hazir");
+  yk.classList.add("hazir"); window.__uygHazir = 1;
   await new Promise((r) => yk.addEventListener("pointerup", function f() { yk.removeEventListener("pointerup", f); r(); }));
   titre(20);
   // Önizleme için: ?tarih=2027-01-03&adim=anilar | mektup | final | ev.  Final bir kez görüldüyse ana ekran (EV_GIT).
