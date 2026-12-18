@@ -679,7 +679,11 @@ function komsu(d) { const L = aktifListe(), p = L.indexOf(sIdx); return p < 0 ? 
 const GECIS = (C.gecisSuresi ?? 5) * 1000;       // ms
 const caliciler = [$("muzik"), new Audio()];
 caliciler.forEach((a) => { a.preload = "auto"; a.volume = 0; });
-let aktifC = 0, sIdx = 0, kisik = 1, hataSayisi = 0, muzikBasladi = false, istenen = false, gecisteMi = false, anaSes = 1;
+let aktifC = 0, sIdx = 0, kisik = 1, hataSayisi = 0, muzikBasladi = false, istenen = false, anaSes = 1;
+// Geçiş (crossfade) süresince otomatik "sonraki şarkı" ve ses ayarı bekler. Zamana bağlı: bir söz (promise) yarıda
+// kesilse de (geçiş sırasında durdur/çal, art arda atlama) bayrak takılı kalmaz.
+let gecisBitis = 0;
+const gecisteMi = () => performance.now() < gecisBitis;
 const simdiki = () => caliciler[aktifC];
 // iPhone'da audio.volume değiştirilemiyor; bu yüzden ses Web Audio kazancıyla kısılıp açılıyor.
 let sesBaglam = null; const kazanc = [null, null];
@@ -708,13 +712,14 @@ function sarkiNotuGoster() {
   k.classList.add("gor");
   clearTimeout(sarkiNotZaman); sarkiNotZaman = setTimeout(() => k.classList.remove("gor"), 5200);
 }
+// hedef bir sayı ya da fonksiyon olabilir (fonksiyonsa her adımda okunur: geçiş sırasında ses ayarı değişirse ona varır)
 function sesTween(a, hedef, ms) {
-  const bas = sesAl(a), t0 = performance.now();
+  const bas = sesAl(a), t0 = performance.now(), h = typeof hedef === "function" ? hedef : () => hedef;
   clearInterval(a._ti);
   return new Promise((r) => {
     a._ti = setInterval(() => {
       const k = Math.min(1, (performance.now() - t0) / ms);
-      sesVer(a, Math.max(0, Math.min(1, bas + (hedef - bas) * k)));
+      sesVer(a, Math.max(0, Math.min(1, bas + (h() - bas) * k)));
       if (k >= 1) { clearInterval(a._ti); r(); }
     }, 50);
   });
@@ -725,20 +730,20 @@ function gec(i, ms = GECIS) {
   sesKur();
   sIdx = ((i % liste.length) + liste.length) % liste.length; adYaz(); sarkiNotuGoster();
   const eski = simdiki(); aktifC = 1 - aktifC; const yeni = simdiki();
-  gecisteMi = true;
+  gecisBitis = performance.now() + ms;
   yeni.src = liste[sIdx].dosya; yeni.currentTime = 0; sesVer(yeni, 0);
   yeni.play().then(() => { hataSayisi = 0; calarDurum(true); }).catch(() => {});
-  sesTween(yeni, hedefSes(), ms).then(() => (gecisteMi = false));
+  sesTween(yeni, hedefSes, ms);
   if (!eski.paused) sesTween(eski, 0, ms).then(() => eski.pause());
 }
 function calarDurum(acik) { mBtn.classList.toggle("kapali", !acik); if (acik) calar.classList.remove("gizli"); }
 caliciler.forEach((a) => {
   // şarkının bitmesine GECIS kadar kala bir sonrakine yumuşakça geç
   a.addEventListener("timeupdate", () => {
-    if (a !== simdiki() || gecisteMi || !istenen || !a.duration) return;
+    if (a !== simdiki() || gecisteMi() || !istenen || !a.duration) return;
     if (a.duration - a.currentTime <= GECIS / 1000) gec(komsu(1));
   });
-  a.addEventListener("ended", () => { if (a === simdiki() && istenen && !gecisteMi) gec(komsu(1), 800); });
+  a.addEventListener("ended", () => { if (a === simdiki() && istenen && !gecisteMi()) gec(komsu(1), 800); });
   a.addEventListener("error", () => { if (a === simdiki() && istenen && ++hataSayisi < liste.length) gec(komsu(1), 300); });
 });
 function listeBasi(i) { sIdx = i; adYaz(); simdiki().src = liste[i].dosya; }
@@ -751,8 +756,13 @@ bekleyisModu = simdi() < acilis || (!ADIM && !EV_GIT);
 // ana ekranda (sonraki ziyaretler) K. gibi 3 Ocak şarkılarıyla değil, bekleyiş listesinin başından
 if (liste.length) listeBasi(bekleyisModu || EV_GIT ? BEKLEYIS[0] : ACILIS_I);
 
-function cal() { sesKur(); istenen = true; const a = simdiki(); a.play().then(() => calarDurum(true)).catch(() => {}); sesTween(a, hedefSes(), 600); }
-function durdur() { istenen = false; const a = simdiki(); sesTween(a, 0, 400).then(() => { a.pause(); calarDurum(false); }); }
+function cal() { sesKur(); istenen = true; gecisBitis = 0; const a = simdiki(); a.play().then(() => calarDurum(true)).catch(() => {}); sesTween(a, hedefSes, 600); }
+function durdur() {
+  istenen = false; gecisBitis = 0;
+  const a = simdiki(), b = caliciler[1 - aktifC];
+  sesTween(a, 0, 400).then(() => { a.pause(); calarDurum(false); });
+  if (!b.paused) sesTween(b, 0, 400).then(() => b.pause());     // geçiş yarıdaysa eski şarkı da sussun
+}
 const caliyorMu = () => !simdiki().paused && istenen;
 // ── ses seviyesi / sessiz ──
 const SES_ANAHTAR = "3ocak-ses";
@@ -761,7 +771,7 @@ try { const k = JSON.parse(kayitOku(SES_ANAHTAR) || "null"); if (k && isFinite(k
 const sesUygula = () => {
   anaSes = sesKayit.m ? 0 : Math.pow(sesKayit.s / 100, 1.6);
   kayitYaz(SES_ANAHTAR, JSON.stringify(sesKayit));
-  if (!gecisteMi && istenen) { clearInterval(simdiki()._ti); sesVer(simdiki(), hedefSes()); }
+  if (!gecisteMi() && istenen) { clearInterval(simdiki()._ti); sesVer(simdiki(), hedefSes()); }
   calar.classList.toggle("sessiz", sesKayit.m || sesKayit.s === 0);
   $("sessiz").textContent = sesKayit.m ? Y("sesiAc") : Y("sessiz");
   $("sesKaydirici").value = sesKayit.s;
@@ -810,8 +820,15 @@ function muzikBaslat(sira, ms = 4000) {
   muzikBasladi = true;
   const a = simdiki(); sesVer(a, 0);
   a.play().then(() => calarDurum(true)).catch(() => {});
-  sesTween(a, hedefSes(), ms);
+  sesTween(a, hedefSes, ms);
 }
+// Defter şifreleri (oyunlar.js) bir sırra bağlı şarkıyı çaldırır: n = icerik.js'teki sıra (1'den)
+window.sarkiCal = (n) => {
+  const i = noIdx(n); if (i < 0) return;
+  istenen = true; muzikBasladi = true;
+  if (i === sIdx && !simdiki().paused) return cal();
+  gec(i, 1500);
+};
 // İkinci çalıcıyı da ilk dokunuşta "uyandır": iPhone dokunuşsuz başlatılan sesi engelleyebiliyor (geçişler dokunuşsuz olur).
 function calicilariUyandir() {
   const a = caliciler[1 - aktifC];
