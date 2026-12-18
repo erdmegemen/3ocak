@@ -826,7 +826,9 @@ bekleyisModu = simdi() < acilis || (!ADIM && !EV_GIT);
 // ana ekranda (sonraki ziyaretler) K. gibi 3 Ocak şarkılarıyla değil, bekleyiş listesinin başından
 if (liste.length) listeBasi(bekleyisModu || EV_GIT ? BEKLEYIS[0] : ACILIS_I);
 
-function cal() { sesKur(); istenen = true; gecisBitis = 0; const a = simdiki(); a.play().then(() => calarDurum(true)).catch(() => {}); sesTween(a, hedefSes, 600); }
+// Dosya daha önce (dokunuştan önce, ön yüklemede) bozuk/eksik çıktıysa "error" olayı kaçmış olur: play() reddedince atla
+function calOlmadi(a) { if (a.error && a === simdiki() && istenen && ++hataSayisi < liste.length) gec(komsu(1), 300); }
+function cal() { sesKur(); istenen = true; gecisBitis = 0; const a = simdiki(); a.play().then(() => calarDurum(true)).catch(() => calOlmadi(a)); sesTween(a, hedefSes, 600); }
 function durdur() {
   istenen = false; gecisBitis = 0;
   const a = simdiki(), b = caliciler[1 - aktifC];
@@ -889,7 +891,7 @@ function muzikBaslat(sira, ms = 4000) {
   if (!muzikBasladi) sarkiNotuGoster();
   muzikBasladi = true;
   const a = simdiki(); sesVer(a, 0);
-  a.play().then(() => calarDurum(true)).catch(() => {});
+  a.play().then(() => calarDurum(true)).catch(() => calOlmadi(a));
   sesTween(a, hedefSes, ms);
 }
 // Defter şifreleri (oyunlar.js) bir sırra bağlı şarkıyı çaldırır: n = icerik.js'teki sıra (1'den)
