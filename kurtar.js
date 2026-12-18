@@ -20,9 +20,11 @@
     var st = String((e && e.reason && (e.reason.stack || e.reason.message)) || "");
     if (window.__uyg && !window.__uygHazir && /uygulama|three/.test(st)) setTimeout(kurtar, 300);
   });
-  // Modül hiç başlamadıysa 8 sn, başlayıp kapıyı hazırlayamadıysa 20 sn sonra yedek akış
-  setTimeout(function () { if (!window.__uyg) kurtar(); }, 8000);
-  setTimeout(function () { if (!window.__uygHazir) kurtar(); }, 20000);
+  // Modül (three.js dahil) yüklenip çalıştıktan sonra DOMContentLoaded gelir: o an hâlâ başlamamışsa yüklenemedi demektir.
+  // Yavaş ağda (yılbaşı gecesi mobil) süreyle erken pes etmesin: sadece uzun bir yedek süre.
+  document.addEventListener("DOMContentLoaded", function () { setTimeout(function () { if (!window.__uyg) kurtar(); }, 500); });
+  setTimeout(function () { if (!window.__uyg) kurtar(); }, 30000);
+  setTimeout(function () { if (!window.__uygHazir) kurtar(); }, 40000);
 
   function sinifAc(el, ad, acik) {
     if (!el) return;
