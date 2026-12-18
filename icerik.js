@@ -275,5 +275,17 @@ window.ICERIK = {
     hafizaYakin: "Eşini az önce görmüştün 👀",
     hafizaSeri: "Üst üste {n}! ♥",
     yarismaSoru: "Soru {n} / {toplam}",
+
+    // akış düzeltmeleri
+    kapiYaziTekrar: "Tekrar hoş geldin ♥",     // final bir kez görüldükten sonraki ziyaretlerde kapı (boşsa kapiYazi)
+    kapiAltTekrar: "seni bekliyordum · ekrana dokun",
+    kapiDevam: "Kaldığın yerden devam edelim ♥",   // 3 Ocak'ta hikâye yarıda kaldıysa (sayfa yenilendi/kapandı)
+    kapiDevamAlt: "ekrana dokun",
+    kapiBastan: "baştan başla",               // aynı kapıda: zarftan yeniden
+    kaldiginYer: "kaldığın yerden ♥",         // devam edince kısa not
+    vakitGeldi: "Vakit geldi ♥",              // 20.00 olduğu an geri sayımın başlığı
+    vakitGeldiNot: "Vakit geldi ♥ zarfın hazır",  // o an bir oyun açıksa
+    bastanEmin: "emin misin? tekrar dokun",   // "baştan izle"ye ilk dokunuşta
+    evFinal: "İyi ki doğdun",                 // ana ekranda: final kalbini yeniden izle
   },
 };

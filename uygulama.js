@@ -871,8 +871,28 @@ const ANAHTAR = ON + "3ocak-kalp";
 const FINAL_ANAHTAR = ON + "3ocak-final-goruldu";
 const kayitOku = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const kayitYaz = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+// 3 Ocak hikâyesinde nerede kalındı (anılar n. fotoğraf / mektup / final): sayfa yenilenir ya da kapanırsa oradan devam
+const AKIS_ANAHTAR = ON + "3ocak-akis";
+const akisYaz = (a, i = 0) => kayitYaz(AKIS_ANAHTAR, JSON.stringify({ a, i }));
+const akisSil = () => { try { localStorage.removeItem(AKIS_ANAHTAR); } catch (e) {} };
+function akisOku() {
+  try {
+    const k = JSON.parse(kayitOku(AKIS_ANAHTAR) || "null");
+    if (!k || !["anilar", "mektup", "final"].includes(k.a)) return null;
+    return { a: k.a, i: Math.max(0, Math.min((C.fotograflar || []).length - 1, parseInt(k.i, 10) || 0)) };
+  } catch (e) { return null; }
+}
 // "baştan izle": bir sonraki açılışta ana ekran yerine her şey baştan
-function bastanIzle() { try { sessionStorage.setItem("3ocak-bastan", "1"); } catch (e) {} location.reload(); }
+function bastanIzle() { akisSil(); try { sessionStorage.setItem("3ocak-bastan", "1"); } catch (e) {} location.reload(); }
+// yanlışlıkla dokunulmasın: ilk dokunuşta "emin misin?", 3 sn içinde ikinci dokunuşta baştan
+function bastanOnayli(b) {
+  let zaman = 0;
+  return () => {
+    if (b.dataset.emin) { clearTimeout(zaman); return bastanIzle(); }
+    b.dataset.emin = "1"; b.textContent = Y("bastanEmin") || Y("bastanIzle"); titre(15);
+    zaman = setTimeout(() => { delete b.dataset.emin; b.textContent = Y("bastanIzle"); }, 3000);
+  };
+}
 let toplam = Math.max(0, parseInt(kayitOku(ANAHTAR), 10) || 0);   // kayıt yok / bozuk / depolama kapalı → 0
 const notlar = (C.gizliNotlar || []).slice();
 let notZaman;
@@ -967,7 +987,7 @@ function gec(i, ms = GECIS) {
   const eski = simdiki(); aktifC = 1 - aktifC; const yeni = simdiki();
   gecisBitis = performance.now() + ms;
   yeni.src = liste[sIdx].dosya; yeni.currentTime = 0; sesVer(yeni, 0);
-  yeni.play().then(() => { hataSayisi = 0; calarDurum(true); }).catch(() => {});
+  yeni.play().then(() => { hataSayisi = 0; calarDurum(true); if (yeni === simdiki()) sarkiHatirla(); }).catch(() => {});
   sesTween(yeni, hedefSes, ms);
   if (!eski.paused) sesTween(eski, 0, ms).then(() => eski.pause());
 }
@@ -986,10 +1006,16 @@ function listeBasi(i) { sIdx = i; adYaz(); simdiki().src = liste[i].dosya; }
 const ADIM = new URLSearchParams(location.search).get("adim");
 let BASTAN = null; try { BASTAN = sessionStorage.getItem("3ocak-bastan"); sessionStorage.removeItem("3ocak-bastan"); } catch (e) {}
 const EV_GIT = simdi() >= acilis && (ADIM === "ev" || (!ADIM && !BASTAN && !!kayitOku(FINAL_ANAHTAR)));
+// 3 Ocak hikâyesi yarıda kaldıysa (final henüz görülmedi): kapıda "kaldığın yerden" önerilir
+const DEVAM = simdi() >= acilis && !ADIM && !BASTAN && !EV_GIT && !kayitOku(FINAL_ANAHTAR) ? akisOku() : null;
 // zarf açılana kadar bekleyiş listesi; doğrudan bir sahneye ya da ana ekrana gidiliyorsa tam liste, açılış şarkısından
-bekleyisModu = simdi() < acilis || (!ADIM && !EV_GIT);
-// ana ekranda (sonraki ziyaretler) K. gibi 3 Ocak şarkılarıyla değil, bekleyiş listesinin başından
-if (liste.length) listeBasi(bekleyisModu || EV_GIT ? BEKLEYIS[0] : ACILIS_I);
+bekleyisModu = simdi() < acilis || (!ADIM && !EV_GIT && !DEVAM);
+// Bekleyiş şarkıları her ziyarette 01'den başlamasın: son çalınanın bir sonrakinden devam
+const SARKI_ANAHTAR = ON + "3ocak-sarki";
+const bekleyisBasi = () => { const p = BEKLEYIS.indexOf(parseInt(kayitOku(SARKI_ANAHTAR), 10)); return p < 0 ? BEKLEYIS[0] : BEKLEYIS[(p + 1) % BEKLEYIS.length]; };
+const sarkiHatirla = () => { if (bekleyisModu && BEKLEYIS.includes(sIdx)) kayitYaz(SARKI_ANAHTAR, sIdx); };
+// ana ekranda (sonraki ziyaretler) K. gibi 3 Ocak şarkılarıyla değil, bekleyiş listesinden
+if (liste.length) listeBasi(bekleyisModu || EV_GIT ? bekleyisBasi() : ACILIS_I);
 
 // Dosya daha önce (dokunuştan önce, ön yüklemede) bozuk/eksik çıktıysa "error" olayı kaçmış olur: play() reddedince atla
 function calOlmadi(a) { if (a.error && a === simdiki() && istenen && ++hataSayisi < liste.length) gec(komsu(1), 300); }
@@ -1002,7 +1028,7 @@ function durdur() {
 }
 const caliyorMu = () => !simdiki().paused && istenen;
 // ── ses seviyesi / sessiz ──
-const SES_ANAHTAR = "3ocak-ses";
+const SES_ANAHTAR = ON + "3ocak-ses";        // önizlemedeki denemeler gerçek ziyarete taşınmasın
 let sesKayit = { s: 80, m: false };
 try { const k = JSON.parse(kayitOku(SES_ANAHTAR) || "null"); if (k && isFinite(k.s)) sesKayit = { s: Math.max(0, Math.min(100, +k.s)), m: !!k.m }; } catch (e) {}
 const sesUygula = () => {
@@ -1014,6 +1040,11 @@ const sesUygula = () => {
   $("sesKaydirici").value = sesKayit.s;
 };
 sesUygula();
+// 3 Ocak: önceki günlerde kısılan/kapatılan ses zarfın açıldığı anı (K.) sessiz bırakmasın
+function sesAcilisaHazirla() {
+  if (!sesKayit.m && sesKayit.s >= 40) return;
+  sesKayit.m = false; sesKayit.s = Math.max(40, sesKayit.s); sesUygula();
+}
 $("sesBtn").onclick = (e) => { e.stopPropagation(); $("sesKutu").classList.toggle("gizli"); };
 $("sesKaydirici").oninput = (e) => { sesKur(); sesKayit.s = +e.target.value; sesKayit.m = false; sesUygula(); };
 $("sessiz").onclick = () => { sesKur(); sesKayit.m = !sesKayit.m; sesUygula(); };
@@ -1056,7 +1087,7 @@ function muzikBaslat(sira, ms = 4000) {
   if (!muzikBasladi) sarkiNotuGoster();
   muzikBasladi = true;
   const a = simdiki(); sesVer(a, 0);
-  a.play().then(() => calarDurum(true)).catch(() => calOlmadi(a));
+  a.play().then(() => { calarDurum(true); sarkiHatirla(); }).catch(() => calOlmadi(a));
   sesTween(a, hedefSes, ms);
 }
 // Defter şifreleri (oyunlar.js) bir sırra bağlı şarkıyı çaldırır: n = icerik.js'teki sıra (1'den)
@@ -1111,7 +1142,7 @@ async function geriSayim() {
     if (sonAn < YENI_YIL && an >= YENI_YIL) yeniYil();
     sonAn = an;
     const k = acilis - simdi();
-    if (k <= 0) { clearInterval(t); zarfAsamasi(); return; }
+    if (k <= 0) { clearInterval(t); vakitGeldi(); return; }
     $("gun").textContent = Math.floor(k / 864e5);
     $("saat").textContent = iki(Math.floor(k / 36e5) % 24);
     $("dk").textContent = iki(Math.floor(k / 6e4) % 60);
@@ -1145,8 +1176,24 @@ async function ipuclariGuncelle() {
 const YENI_YIL = (() => { const y = new Date(acilis + 3 * 3600e3).getUTCFullYear(); return new Date(`${y}-01-01T00:00:00+03:00`).getTime(); })();
 function yeniYil() {
   if (C.yeniYilMesaji) notGoster(C.yeniYilMesaji);
+  kalpFirtinasi();
+}
+function kalpFirtinasi() {
   titre([60, 80, 60, 80, 160]);
   for (let i = 0; i < 9; i++) setTimeout(() => window.kalpEkran(innerWidth * rnd(0.15, 0.85), innerHeight * rnd(0.2, 0.7), 16), i * 140);
+}
+// Sayfa açıkken 20.00 olursa: başlık değişir, kalpler patlar, telefon titrer; açık bir oyun varsa kapanır, sonra zarf.
+async function vakitGeldi() {
+  ["gun", "saat", "dk", "sn"].forEach((id, i) => ($(id).textContent = i ? "00" : "0"));
+  if (Y("vakitGeldi")) $("bekleBaslik").textContent = Y("vakitGeldi");
+  $("bekle").classList.remove("odakta"); ipucuKartlari.forEach((k) => (k.userData.odak = false));
+  const panelVardi = window.OYUN && OYUN.panelKapat && !$("oyunPanel").classList.contains("gizli");
+  if (panelVardi) OYUN.panelKapat();
+  $("sesKutu").classList.add("gizli");
+  notGoster(Y(panelVardi ? "vakitGeldiNot" : "vakitGeldi"));
+  kalpFirtinasi();
+  await bekle(1800);
+  if (asama === "bekle") zarfAsamasi();
 }
 function zarfYerles() {
   const b = asama === "bekle";
@@ -1245,6 +1292,33 @@ function tutmaIsle(dt, now) {
   tut.isi += (tut.k * tut.k * (3 - 2 * tut.k) - tut.isi) * Math.min(1, dt * 10);
   if (tut.isi < 0.001) tut.isi = 0;
   if (!GL && duzZarf) duzZarf.style.setProperty("--isi", tut.isi.toFixed(3));
+  halkaGuncelle();
+}
+// Basılı tutma ilerlemesi: mührün çevresinde dolan ince altın halka (HTML/SVG; mührün ekrandaki yerine oturur)
+const halka = $("muhurHalka"), halkaDolu = halka && halka.querySelector(".dolu");
+const halkaV = new THREE.Vector3(), halkaV2 = new THREE.Vector3();
+let halkaGor = false;
+function halkaGuncelle() {
+  if (!halka) return;
+  const gor = asama === "zarf" && !tut.bitti && tut.k > 0.005;
+  if (gor !== halkaGor) { halkaGor = gor; halka.classList.toggle("gor", gor); }
+  if (!gor) return;
+  let x, y, r;
+  if (GL && muhur) {
+    muhur.getWorldPosition(halkaV); halkaV2.copy(halkaV).project(camera);
+    x = (halkaV2.x + 1) / 2 * innerWidth; y = (1 - halkaV2.y) / 2 * innerHeight;
+    // mührün yarıçapı (0.49 birim) ekranda kaç piksel: aynı derinlikte yana kaydırılmış bir nokta
+    halkaV.addScaledVector(sag, 0.49 * muhur.scale.x).project(camera);
+    r = Math.hypot((halkaV.x - halkaV2.x) / 2 * innerWidth, (halkaV.y - halkaV2.y) / 2 * innerHeight);
+  } else {
+    const m = duzZarf && duzZarf.querySelector(".duz-muhur"), b = m && m.getBoundingClientRect();
+    if (!b || !b.width) return;
+    x = b.left + b.width / 2; y = b.top + b.height / 2; r = b.width / 2;
+  }
+  const d = Math.max(64, r * 2 * 1.45);         // parmağın altında kalmasın: mühürden biraz büyük
+  halka.style.left = x.toFixed(1) + "px"; halka.style.top = y.toFixed(1) + "px";
+  halka.style.width = halka.style.height = d.toFixed(1) + "px";
+  halkaDolu.style.strokeDashoffset = (1 - tut.k).toFixed(4);
 }
 const parlama = $("parlama");
 function parlamaYap(a) {
@@ -1252,6 +1326,7 @@ function parlamaYap(a) {
   parlama.style.visibility = a > 0.004 ? "visible" : "hidden";
 }
 async function zarfAc() {
+  sesAcilisaHazirla(); akisYaz("anilar", 0);
   bekleyisModu = false; muzikBaslat(C.acilisSarkisi || 1); titre([30, 60, 30]);
   katman("zarfKatman", false);
   asama = "aciliyor";
@@ -1389,7 +1464,7 @@ async function kartlariYap() {
     scene.add(m); anilarKart.push(m);
   }
 }
-async function anilar(evden = false) {
+async function anilar(evden = false, bas = 0) {
   asama = "anilar"; anilarEvden = evden;
   await kartlariKur();
   // yol yanar gibi: kartlar yakından uzağa sırayla belirir
@@ -1398,7 +1473,7 @@ async function anilar(evden = false) {
     m.position.x = u.ev.x; m.position.z = u.ev.z; m.rotation.y = u.rotY; m.rotation.z = u.rotZ;
     if (AZ_HAREKET) { m.scale.setScalar(1); return; }
     m.scale.setScalar(0.01);
-    setTimeout(() => tween(1.1, (k) => m.scale.setScalar(0.01 + 0.99 * k), cikis), (evden ? 150 : 350) * i);
+    setTimeout(() => tween(1.1, (k) => m.scale.setScalar(0.01 + 0.99 * k), cikis), (evden ? 150 : 350) * Math.max(0, i - bas));
   });
   $("fotoIpucu").style.opacity = "";
   $("evDonBtn").classList.toggle("gizli", !evden);
@@ -1420,6 +1495,7 @@ async function anilar(evden = false) {
       tween(1.6, (k) => { eski.position.x = x0 + (x1 - x0) * k; eski.position.z = z0 + (z1 - z0) * k; eski.rotation.y = r0 + (ry1 - r0) * k; eski.rotation.z = r1 + (eu.rotZ - r1) * k; });
     }
     sira = yeni;
+    if (!evden) akisYaz("anilar", sira);
     if (m.position.x !== p.x || m.position.z !== p.z) { const x0 = m.position.x, z0 = m.position.z; tween(1.8, (k) => { m.position.x = x0 + (p.x - x0) * k; m.position.z = z0 + (p.z - z0) * k; }); }
     $("fotoSira").textContent = `${String(sira + 1).padStart(2, "0")} / ${String(anilarKart.length).padStart(2, "0")}`;
     const d = sigdir(PW * 1.25, PH * 1.32);
@@ -1445,19 +1521,23 @@ async function anilar(evden = false) {
   };
   dokunmaDinleyici = ({ kaydir }) => git(kaydir > 0 ? sira - 1 : sira + 1);
   anilarTus = (d) => git(sira + d);
+  // geri hareketi (tarayıcı): bir önceki fotoğraf; ilkindeyse ana ekrandan açıldıysa ana ekrana döner
+  anilarGeri = () => { if (sira > 0) git(sira - 1); else if (evden && !mesgul) { katman("fotoKatman", false); ev(); } };
   yenidenYerles = () => {
     const m = anilarKart[sira]; if (!m) return;
     if (mesgul) { yerlesBekliyor = true; return; }
     const p = m.userData.ev, d = sigdir(PW * 1.25, PH * 1.32);
     kameraGit(new THREE.Vector3(p.x * 0.85, p.y * 0.85 - 0.12, p.z + d), new THREE.Vector3(p.x, p.y - 0.12, p.z), 0.6);
   };
-  git(0);
+  git(Math.min(bas, anilarKart.length - 1));
 }
 
-const anilarBaslat = (evden) => (GL ? anilar(evden) : duzAnilar(evden));
+let anilarGeri = null;
+const anilarBaslat = (evden, bas = 0) => (GL ? anilar(evden, bas) : duzAnilar(evden, bas));
 // sade sürüm: fotoğraflar alt alta, kaydırarak
-function duzAnilar(evden = false) {
-  asama = "anilar";
+function duzAnilar(evden = false, bas = 0) {
+  asama = "anilar"; anilarGeri = evden ? () => { katman("duzAnilar", false); ev(); } : null;
+  if (!evden) akisYaz("anilar", 0);
   const k = $("duzAnilar"), l = $("duzListe");
   if (!l.children.length) {
     for (const f of C.fotograflar || []) {
@@ -1473,14 +1553,17 @@ function duzAnilar(evden = false) {
   $("evDonBtn").classList.toggle("gizli", !evden);
   k.scrollTop = 0;
   katman("duzAnilar", true);
+  if (bas > 0 && l.children[bas]) requestAnimationFrame(() => l.children[bas].scrollIntoView({ block: "center" }));
 }
 
 // ───────────── 5) mektup ─────────────
 // Kendi hızında: her dokunuşta (ya da aşağı kaydırdıkça) bir paragraf belirir. Zamanlayıcı yok.
 // evden: true → ana ekrandan açıldı (hepsi hemen görünür, "devam" ana ekrana döner)
 let mektupIleri = null;
+let mektupEvden = false;
 async function mektup(evden = false) {
-  asama = "mektup";
+  asama = "mektup"; mektupEvden = evden;
+  if (!evden) akisYaz("mektup");
   if (C.mektupSarkisi && istenen) muzikBaslat(C.mektupSarkisi, 3000);
   if (GL) { const z = sonKartZ(); kameraGit(new THREE.Vector3(0, 6, z - 4), new THREE.Vector3(0, 0, z - 60), evden ? 2.5 : 4); }
   const m = $("mektupMetin"), mk = $("mektup"), ipucu = $("mektupIpucu"), b = $("devam"), dinle = $("dinleBtn");
@@ -1518,12 +1601,17 @@ async function mektup(evden = false) {
   setTimeout(() => i < ps.length && asama === "mektup" && ipucu.classList.add("gor"), 1800);
 }
 {
-  const mk = $("mektup"); let y0 = null;
-  mk.addEventListener("pointerdown", (e) => (y0 = e.clientY));
-  mk.addEventListener("pointerup", (e) => {
-    if (y0 == null || (e.target.closest && e.target.closest("button"))) return;
-    if (Math.abs(e.clientY - y0) < 12) mektupIleri && mektupIleri();
-    y0 = null;
+  // Kağıdın kendisi de, altındaki "devam etmek için dokun" yazısı ve boşluk da ilerletir (düğmeler hariç).
+  // Parmak kaydırdıysa (12 px'ten fazla) ilerlemez: kaydırmak paragraf açmasın.
+  // (Katman dokunuşları geçirir, boşluğa dokunuş tuvale düşer: bu yüzden pencere düzeyinde dinlenir.)
+  const mk = $("mektup"), mkK = $("mektupKatman"); let b0 = null;
+  const disari = (e) => !e.target.closest || e.target.closest("button, a, input, .panel, #calar, #gelecekBtn, .onizleme-uyari");
+  addEventListener("pointerdown", (e) => { b0 = e.isPrimary && asama === "mektup" && !disari(e) ? { x: e.clientX, y: e.clientY } : null; });
+  addEventListener("pointercancel", () => (b0 = null));
+  addEventListener("pointerup", (e) => {
+    const b = b0; b0 = null;
+    if (!b || asama !== "mektup" || mkK.classList.contains("gizli") || disari(e)) return;
+    if (Math.abs(e.clientY - b.y) < 12 && Math.abs(e.clientX - b.x) < 12) mektupIleri && mektupIleri();
   });
   // aşağı kaydırdıkça görünür alana giren paragraflar belirir
   mk.addEventListener("scroll", () => {
@@ -1568,15 +1656,28 @@ function finalSigdir() {
   kameraGit(new THREE.Vector3(merkez.x, merkez.y, merkez.z + d), merkez, 0.8);
 }
 const nabiz = (t) => { const f = (t / 1.15) % 1; return Math.exp(-Math.pow((f - 0.04) * 14, 2)) + 0.6 * Math.exp(-Math.pow((f - 0.25) * 14, 2)); };
-async function final() {
-  asama = "final";
+async function final(evden = false) {
+  asama = "final"; finalEvden = evden;
+  if (!evden) akisYaz("final");
+  $("evDonBtn").classList.toggle("gizli", !evden);
   katman("mektupKatman", false);
   if (C.finalSarkisi && istenen) muzikBaslat(C.finalSarkisi, 3500);
-  if (GL) await finalKalp();
+  const o = ++finalOturum, canli = () => o === finalOturum && asama === "final";
+  if (GL) await finalKalp(evden, canli);
   else await bekle(1500);
-  finalYazilari();
+  if (!canli()) return;        // bu arada ana ekrana dönüldü
+  finalYazilari(evden);
 }
-async function finalKalp() {
+let finalOturum = 0, finalEvden = false;
+// ana ekrandan açılan finalden dönüş: kalp yeniden yıldızlara dağılır
+function finalKapat() {
+  finalOturum++; finalCerceve = null;
+  clearTimeout(finalIpucuZaman); $("finalIpucu").classList.remove("gor");
+  if (!GL) return;
+  tween(2.4, (k) => (yMat.uniforms.uMorf.value = Math.min(yMat.uniforms.uMorf.value, 1 - k)), yumusak, "morf")
+    .then(() => { if (asama !== "final") { scene.remove(kalpIsik); yMat.uniforms.uNabiz.value = 0; } });
+}
+async function finalKalp(evden = false, canli = () => true) {
   const sonZ = sonKartZ();
   const kamP = new THREE.Vector3(0, 0, sonZ - 30), merkez = new THREE.Vector3(0, 0, sonZ - 100);
   const uzak = kamP.z - merkez.z;
@@ -1603,14 +1704,17 @@ async function finalKalp() {
   scene.add(kalpIsik);
   finalCerceve = { merkez, S };
   // geride kalan anı kartları bir daha görünmez (finalden çıkış yalnız sayfayı yenileyerek): GPU dokuları bırakılır
-  const geride = anilarKart.filter((m) => m.position.z > kamP.z + 2);
+  // (ana ekrandan izlenen finalde kartlar kalır: anılar yeniden açılabilir)
+  const geride = evden ? [] : anilarKart.filter((m) => m.position.z > kamP.z + 2);
   if (geride.length) { scene.remove(...geride); geride.forEach(polaroidAt); }
   for (let i = anilarKart.length - 1; i >= 0; i--) if (geride.includes(anilarKart[i])) anilarKart.splice(i, 1);
   // kamera daha yerine oturmadan yıldızlar toplanmaya başlar; kalp tamamlanırken ilk büyük atış ve pırıltı, sonra yazı
   kameraGit(kamP, merkez, 3.2);
   await bekle(1700);
-  tween(5.2, (k) => (yMat.uniforms.uMorf.value = k), (k) => k * k * (3 - 2 * k));
+  const m0 = yMat.uniforms.uMorf.value;
+  tween(5.2, (k) => (yMat.uniforms.uMorf.value = m0 + (1 - m0) * k), (k) => k * k * (3 - 2 * k), "morf");
   await bekle(3750);
+  if (!canli()) return;
   kalpDoruk();
   await bekle(550);
 }
@@ -1638,9 +1742,17 @@ function finalDokun(bas) {
   });
   clearTimeout(finalIpucuZaman); $("finalIpucu").classList.remove("gor");
 }
-function finalYazilari() {
+// 31 Aralık "kalpleri yakala" oyunu bittiyse (oyunlar.js bitenleri saklar) yakalanan kalpler de sayılır:
+// oyun ancak hedef sayıya ulaşınca biter, yani tam o kadar kalp.
+function oyunKalpleri() {
+  const o = (C.oyunlar || {}).kalpler;
+  if (!o) return 0;
+  try { const b = JSON.parse(kayitOku(ON + "3ocak-oyun") || "[]"); return Array.isArray(b) && b.includes("kalpler") ? Math.max(3, o.hedef || 15) : 0; } catch (e) { return 0; }
+}
+function finalYazilari(evden = false) {
   $("finalYazi").textContent = C.final || "";
-  $("finalAlt").textContent = toplam > 0 ? String(C.finalKalp || "").replace("{sayi}", toplam) : "";
+  const sayi = toplam + oyunKalpleri();
+  $("finalAlt").textContent = sayi > 0 ? String(C.finalKalp || "").replace("{sayi}", sayi) : "";
   katman("finalKatman", true);
   titre([40, 80, 40, 80, 120]);
   const yagmur = () => {
@@ -1657,10 +1769,13 @@ function finalYazilari() {
   // bir süre sonra: "kalbe dokun" ipucu (ilk dokunuşta kaybolur)
   const ip = $("finalIpucu"); ip.textContent = Y("finalDokun");
   if (GL && ip.textContent) finalIpucuZaman = setTimeout(() => asama === "final" && ip.classList.add("gor"), 6500);
-  $("tekrar").onclick = bastanIzle;
+  const tk = $("tekrar"); tk.textContent = Y("bastanIzle"); delete tk.dataset.emin;
+  tk.onclick = bastanOnayli(tk); tk.classList.toggle("gizli", evden);
+  $("evDonBtn").classList.toggle("gizli", !evden);
   if (window.OYUN && OYUN.kuponSayisi()) { const kb = $("kuponlar"); kb.classList.remove("gizli"); kb.onclick = OYUN.kuponlariGoster; }
   gelecekGoster($("finalKatman"));
   kayitYaz(FINAL_ANAHTAR, "1");     // bir dahaki ziyarette ana ekran açılır
+  akisSil();                        // hikâye tamamlandı: "kaldığın yerden" artık sorulmaz
   dokunmaDinleyici = () => {};
 }
 
@@ -1669,7 +1784,8 @@ const EV_POS = new THREE.Vector3(0, 26, -70), EV_LOOK = new THREE.Vector3(0, 34,
 let evKuruldu = false;
 function ev() {
   const ilk = !evKuruldu;
-  asama = "ev"; bekleyisModu = false; dokunmaDinleyici = null; mektupIleri = null;
+  if (asama === "final") finalKapat();
+  asama = "ev"; anilarGeri = null; bekleyisModu = false; dokunmaDinleyici = null; mektupIleri = null;
   ["fotoKatman", "mektupKatman", "finalKatman", "girisKatman", "zarfKatman", "bekle", "duzAnilar"].forEach((k) => $(k) && katman(k, false));
   $("evDonBtn").classList.add("gizli");
   if (GL) { if (ilk) { rig.pos.copy(EV_POS); rig.look.copy(EV_LOOK); } else kameraGit(EV_POS, EV_LOOK, 3, yumusak, 2); }
@@ -1682,6 +1798,7 @@ function ev() {
       ["💌", "evMektup", () => { katman("evKatman", false); jiroBaslat(); mektup(true); }],
       ["📷", "evAnilar", () => { katman("evKatman", false); jiroBaslat(); anilarBaslat(true); }],
     ];
+    if (Y("evFinal")) sec.push(["💖", "evFinal", () => { katman("evKatman", false); jiroBaslat(); final(true); }]);
     if (window.OYUN) sec.push(["🎟️", "evKuponlar", () => OYUN.kuponlariGoster()]);
     if (window.OYUN && liste.length) sec.push(["🎵", "evSarkilar", sarkiListesiAc]);
     if (window.OYUN && Object.keys(C.oyunlar || {}).length) sec.push(["✨", "evOyunlar", () => {
@@ -1696,9 +1813,9 @@ function ev() {
       menu.append(b);
     });
     $("evBastan").textContent = Y("bastanIzle");
-    $("evBastan").onclick = bastanIzle;
+    $("evBastan").onclick = bastanOnayli($("evBastan"));
     $("evDonBtn").textContent = Y("evDon");
-    $("evDonBtn").onclick = () => { if (asama === "anilar") { katman("fotoKatman", false); katman("duzAnilar", false); ev(); } };
+    $("evDonBtn").onclick = () => { if (asama === "anilar" || (asama === "final" && finalEvden)) { katman("fotoKatman", false); katman("duzAnilar", false); ev(); } };
   }
   gelecekGoster($("evKatman"));
   katman("evKatman", true);
@@ -1911,6 +2028,21 @@ addEventListener("resize", () => {
   else if (asama === "final") finalSigdir();
 });
 
+// ───────────── tarayıcının geri hareketi ─────────────
+// Açık panel kapanır; anılarda bir önceki fotoğrafa; ana ekrandan açılan mektup/anılar/final ana ekrana döner.
+// Hikâyenin ortasında (zarf, giriş, mektup, final) hiçbir şey olmaz. Yalnız ana ekranda ve geri sayımda, kapatılacak
+// bir şey yoksa geri hareketi siteden çıkar.
+function geriHareketi() {
+  const oyunAcik = !$("oyunPanel").classList.contains("gizli"), gelecekAcik = !$("gelecekKatman").classList.contains("gizli");
+  if (!oyunAcik && !gelecekAcik && (asama === "ev" || asama === "bekle")) { removeEventListener("popstate", geriHareketi); history.back(); return; }
+  try { history.pushState({ uc: 1 }, ""); } catch (e) {}
+  if (oyunAcik) return window.OYUN && OYUN.panelKapat();
+  if (gelecekAcik) return gelecekKapat();
+  if (asama === "anilar" && anilarGeri) return anilarGeri();
+  if (asama === "mektup" && mektupEvden) { sesliDurdur(); katman("mektupKatman", false); return ev(); }
+  if (asama === "final" && finalEvden) return ev();
+}
+
 // ───────────── önizleme uyarısı ─────────────
 // Sadece ?tarih=... ile açılınca: hâlâ örnek olarak duran içerikleri listeler. (Ona hiçbir zaman görünmez.)
 function onizlemeUyarisi() {
@@ -1959,10 +2091,22 @@ function onizlemeUyarisi() {
   requestAnimationFrame(dongu);
   // Giriş kapısı: tarayıcılar sesi ancak bir dokunuştan sonra açtığı için ilk dokunuşla müzik başlar.
   const yk = $("yukleniyor");
-  $("kapiYazi").textContent = Y("kapiYazi"); $("kapiAlt").textContent = Y("kapiAlt");
+  // Kapı yazısı: hikâye yarıda kaldıysa "kaldığın yerden" (+ küçük "baştan başla"), final görüldüyse "tekrar hoş geldin"
+  const tekrarGeldi = simdi() >= acilis && !!kayitOku(FINAL_ANAHTAR) && !!Y("kapiYaziTekrar");
+  const [ky, ka] = DEVAM && Y("kapiDevam") ? ["kapiDevam", "kapiDevamAlt"] : tekrarGeldi ? ["kapiYaziTekrar", "kapiAltTekrar"] : ["kapiYazi", "kapiAlt"];
+  $("kapiYazi").textContent = Y(ky); $("kapiAlt").textContent = Y(ka);
+  const kb = $("kapiBastan");
+  if (DEVAM && Y("kapiBastan")) { kb.textContent = Y("kapiBastan"); kb.classList.remove("gizli"); }
   yk.classList.add("hazir"); window.__uygHazir = 1;
-  await new Promise((r) => yk.addEventListener("pointerup", function f() { yk.removeEventListener("pointerup", f); r(); }));
+  const bastanSecildi = await new Promise((r) => yk.addEventListener("pointerup", function f(e) {
+    yk.removeEventListener("pointerup", f); r(!!(DEVAM && e.target.closest && e.target.closest("#kapiBastan")));
+  }));
   titre(20);
+  // Geri hareketi (kenardan kaydırma / geri tuşu) siteden çıkarmasın: bir adım geri gider ya da paneli kapatır
+  try { history.pushState({ uc: 1 }, ""); addEventListener("popstate", geriHareketi); } catch (e) {}
+  let devam = DEVAM;
+  if (bastanSecildi) { devam = null; akisSil(); bekleyisModu = true; if (liste.length) listeBasi(bekleyisBasi()); }
+  if (devam) sesAcilisaHazirla();
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) {}
   if (simdi() >= acilis) { uyanikTut(); jiroBaslat(); }   // 3 Ocak: ekran kararmasın (müzik kesilmesin), eğim izni şimdi sorulsun
   // Önizleme için: ?tarih=2027-01-03&adim=anilar | mektup | final | ev.  Final bir kez görüldüyse ana ekran (EV_GIT).
@@ -1972,10 +2116,17 @@ function onizlemeUyarisi() {
   yk.classList.add("gizli"); setTimeout(() => yk.remove(), 1500);
   if (simdi() < acilis) return geriSayim();
   if (evGit) { zarfAt(); return ev(); }
-  if (!["anilar", "mektup", "final"].includes(adim)) return zarfAsamasi();     // adım yok ya da tanınmıyor: zarftan
+  // kaldığı yerden: zarf ve giriş atlanır (zarfın sesi açma kuralı burada da geçerli)
+  const hedef = devam ? devam.a : adim;
+  if (!["anilar", "mektup", "final"].includes(hedef)) return zarfAsamasi();     // adım yok ya da tanınmıyor: zarftan
   zarfAt(); rig.pos.set(0, 0, -30); rig.look.set(0, 0, -70);
-  if (adim === "anilar") return anilarBaslat();
+  if (devam) setTimeout(() => notGoster(Y("kaldiginYer")), 900);
+  if (hedef === "anilar") {
+    const i = devam ? devam.i : 0;
+    if (GL && i > 0) { const z = kartZ(i); rig.pos.set(0, 0, z + 12); rig.look.set(0, 0, z - 30); }    // önceki kartların arkasından başla
+    return anilarBaslat(false, i);
+  }
   if (GL) await kartlariKur();
-  if (adim === "mektup") return mektup();
+  if (hedef === "mektup") return mektup();
   return final();
 })();

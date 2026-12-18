@@ -51,7 +51,9 @@
     if (kok.className.indexOf("duz") < 0) kok.className += " duz";
     var yk = $("yukleniyor");
     if (!yk) return;
-    yazi($("kapiYazi"), Yz.kapiYazi); yazi($("kapiAlt"), Yz.kapiAlt);
+    var tekrar = false;
+    try { tekrar = simdi() >= acilis && !!Yz.kapiYaziTekrar && !!localStorage.getItem((tp ? "onizleme-" : "") + "3ocak-final-goruldu"); } catch (e) {}
+    yazi($("kapiYazi"), tekrar ? Yz.kapiYaziTekrar : Yz.kapiYazi); yazi($("kapiAlt"), tekrar ? Yz.kapiAltTekrar : Yz.kapiAlt);
     sinifAc(yk, "hazir", true);
     var basti = false;
     yk.addEventListener("click", function () {
@@ -128,7 +130,12 @@
   function final() {
     yazi($("finalYazi"), C.final);
     var t = $("tekrar"); yazi(t, Yz.bastanIzle);
-    t.onclick = function () { location.reload(); };
+    var emin = 0;    // yanlışlıkla dokunulmasın: ikinci dokunuşta baştan
+    t.onclick = function () {
+      if (emin) { location.reload(); return; }
+      emin = setTimeout(function () { emin = 0; yazi(t, Yz.bastanIzle); }, 3000);
+      yazi(t, Yz.bastanEmin || Yz.bastanIzle);
+    };
     katman("finalKatman", true);
   }
 })();
