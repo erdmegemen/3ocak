@@ -21,6 +21,11 @@
   let simdiFn = () => Date.now() + (tFark || 0);
   const oku = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
   const yaz = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  // En iyi skorlar ("en iyi"): { "hafiza-6": 9, "kalpler-seri": 7, ... }
+  const REKOR = ON + "3ocak-rekor";
+  const rekorlar = () => { try { const v = JSON.parse(localStorage.getItem(REKOR) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } };
+  const rekorOku = (k) => +rekorlar()[k] || 0;
+  const rekorYaz = (k, v) => { const r = rekorlar(); r[k] = v; yaz(REKOR, r); };
   const kalp = (x, y, n) => { try { window.kalpEkran && window.kalpEkran(x, y, n); } catch (e) {} };
   const titre = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -239,17 +244,19 @@
     const noktalar = o.sorular.map(() => ilerleme.appendChild(el("span")));
     const sahne = el("div", "soru-sahne"); govde.append(sahne);
     let ilkSeferde = 0, sonYanlis = -1;
+    const bilinen = [];   // her soru ilk denemede bilindi mi (ilerleme noktaları için)
 
     for (let i = 0; i < o.sorular.length; i++) {
       const s = o.sorular[i];
-      noktalar.forEach((n, j) => (n.className = j < i ? "dolu" : j === i ? "simdi" : ""));
+      noktalar.forEach((n, j) => (n.className = j < i ? (bilinen[j] ? "dolu" : "kacti") : j === i ? "simdi" : ""));
       const kutu = el("div", "soru-kutu"); sahne.append(kutu);
+      if (Y("yarismaSoru")) kutu.append(el("p", "soru-no", kac(Y("yarismaSoru", { n: i + 1, toplam: o.sorular.length }))));
       kutu.append(el("p", "soru", kac(s.soru)));
       const sec = el("div", "secenekler"); kutu.append(sec);
       const tepki = el("p", "tepki"); kutu.append(tepki);
       const devamBtn = el("button", "ince-btn altin devam sonra", kac(Y(i === o.sorular.length - 1 ? "yarismaSonucuGor" : "yarismaSiradaki")));
       kutu.append(devamBtn);
-      let yanlisVar = false, cozuldu = false;
+      let yanlisVar = false, cozuldu = false, yanlisSay = 0;
       await new Promise((devam) => {
         s.secenekler.forEach((t, j) => {
           const b = el("button", "secenek", kac(t)); b.style.setProperty("--i", j);
@@ -258,14 +265,18 @@
             const [x, y] = merkez(b);
             if (j === s.dogru) {
               cozuldu = true; if (!yanlisVar) ilkSeferde++;
-              b.classList.add("dogru"); kalp(x, y, 14); titre(25);
+              bilinen[i] = !yanlisVar;
+              b.classList.remove("ipucu"); b.classList.add("dogru"); kalp(x, y, yanlisVar ? 10 : 16); titre(yanlisVar ? 20 : [20, 30, 30]);
+              noktalar[i].className = yanlisVar ? "simdi kacti" : "simdi dolu";
               sec.querySelectorAll("button").forEach((x) => { x.disabled = true; if (x !== b) x.classList.add("solgun"); });
               tepki.textContent = s.not || Y("yarismaDogruVarsayilan"); tepki.className = "tepki gor dogru-tepki";
               setTimeout(() => devamBtn.classList.add("gor"), 650);
               devamBtn.onclick = () => { devamBtn.onclick = null; titre(8); devam(); };
             } else {
-              yanlisVar = true;
+              yanlisVar = true; yanlisSay++;
               b.classList.add("yanlis"); b.disabled = true; titre([15, 30, 15]);
+              // İki yanlıştan sonra doğru cevap usulca parlamaya başlar (takılıp kalmasın)
+              if (yanlisSay >= 2) { const d = sec.children[s.dogru]; d && setTimeout(() => !cozuldu && S.canli() && d.classList.add("ipucu"), 500); }
               const yl = o.yanlis && o.yanlis.length ? o.yanlis : [""];
               let k; do { k = (Math.random() * yl.length) | 0; } while (yl.length > 1 && k === sonYanlis);
               sonYanlis = k;
@@ -283,7 +294,7 @@
     }
 
     // sonuç ekranı
-    noktalar.forEach((n) => (n.className = "dolu"));
+    noktalar.forEach((n, j) => (n.className = bilinen[j] ? "dolu" : "kacti"));
     const top = o.sorular.length, oran = top ? ilkSeferde / top : 1;
     const satir = (o.sonuclar || []).slice().sort((a, b) => b.oran - a.oran).find((x) => oran >= x.oran);
     const son = el("div", "soru-kutu sonuc");
@@ -293,32 +304,67 @@
       `<p class="tepki gor sonuc-yazi">${kac(satir ? satir.yazi : "")}</p>`;
     son.append(kuponButonu(S, bitir));
     sahne.append(son);
+    // skor sıfırdan sayarak gelir
+    const skorB = son.querySelector(".skor b");
+    if (!azHareket && ilkSeferde > 0) {
+      let k = 0;
+      skorB.textContent = Y("yarismaSkor", { dogru: 0, toplam: top });
+      const say = () => { if (!S.canli() || ++k > ilkSeferde) return; skorB.textContent = Y("yarismaSkor", { dogru: k, toplam: top }); titre(6); setTimeout(say, 140); };
+      setTimeout(say, 450);
+    }
     kutlama(18); titre([20, 40, 20]);
     const [x, y] = merkez(son); kalp(x, y, 18);
   }
 
   // ── 2) hafıza ──
-  function hafiza(o, bitir) {
+  // Fotoğraf 4'ten fazlaysa iki mod: kısa (4 çift) ve hepsi. Her modun en az hamlesi "en iyi" olarak saklanır.
+  const HMOD = ON + "3ocak-hafiza-mod";
+  function hafiza(o, bitir, modSecim) {
     const S = oturumAc(o.baslik, "hafiza");
+    const tum = o.fotolar.length;
+    const modlar = tum > 4 ? [4, tum] : [tum];
+    let mod = modSecim || oku(HMOD)[0];
+    if (!modlar.includes(mod)) mod = tum;
+    if (modlar.length > 1) {
+      const secici = el("div", "hafiza-mod"); S.p.append(secici);
+      modlar.forEach((m) => {
+        const b = el("button", m === mod ? "secili" : "", kac(Y("hafizaMod", { n: m }) || m));
+        b.setAttribute("aria-pressed", m === mod);
+        b.onclick = () => { if (m === mod || !S.canli()) return; titre(8); yaz(HMOD, [m]); hafiza(o, bitir, m); };
+        secici.append(b);
+      });
+    }
+    const rekorAd = "hafiza-" + mod, enIyi = rekorOku(rekorAd);
     const bilgi = el("div", "hafiza-bilgi");
-    bilgi.innerHTML = `<span class="hamle"></span><span class="cift"></span>`;
+    bilgi.innerHTML = `<span class="hamle"></span><span class="cift"></span>` + (enIyi && Y("hafizaEnIyi") ? `<span class="eniyi">${kac(Y("hafizaEnIyi", { hamle: enIyi }))}</span>` : "");
     S.p.append(bilgi);
-    const ipucu = el("p", "panel-alt", kac(Y("hafizaBaslangic"))); S.p.append(ipucu);
-    const izgara = el("div", "hafiza"); S.p.append(izgara);
+    const ipucuYazi = Y("hafizaBaslangic");
+    const ipucu = el("p", "panel-alt hafiza-ipucu", kac(ipucuYazi)); S.p.append(ipucu);
+    const izgara = el("div", "hafiza" + (mod < tum ? " az" : "")); S.p.append(izgara);
     const sonuc = el("div", "hafiza-sonuc"); S.p.append(sonuc);
-    const top = o.fotolar.length;
-    // Fisher–Yates ile adil karıştırma
-    const kartlar = [...o.fotolar.keys(), ...o.fotolar.keys()];
-    for (let i = kartlar.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [kartlar[i], kartlar[j]] = [kartlar[j], kartlar[i]]; }
-    let acik = [], bulunan = 0, hamle = 0, kapatZaman = null, bitti = false;
+    const top = mod;
+    // Kısa modda fotoğraflardan rastgele `mod` tanesi; sonra Fisher–Yates ile adil karıştırma
+    const karistir = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const secilen = karistir([...o.fotolar.keys()]).slice(0, top);
+    const kartlar = karistir([...secilen, ...secilen]);
+    let acik = [], bulunan = 0, hamle = 0, seri = 0, kapatZaman = null, hayirZaman = null, ipucuZaman = null, bitti = false;
+    const goruldu = new Set();   // en az bir kez açılmış kartların sırası (neredeyse eşleşme için)
     const yaziGuncelle = () => {
       bilgi.querySelector(".hamle").textContent = Y("hafizaHamle", { hamle });
       bilgi.querySelector(".cift").textContent = Y("hafizaCift", { bulunan, toplam: top });
     };
     yaziGuncelle();
+    // Kısa geri bildirim cümlesi ipucu satırında belirir, biraz sonra yerine ilk cümle döner
+    const soyle = (t, cls) => {
+      if (!t) return;
+      clearTimeout(ipucuZaman);
+      ipucu.textContent = t; ipucu.className = "panel-alt hafiza-ipucu " + (cls || "");
+      void ipucu.offsetWidth; ipucu.classList.add("pit");
+      ipucuZaman = setTimeout(() => { if (S.canli() && !bitti) { ipucu.textContent = ipucuYazi; ipucu.className = "panel-alt hafiza-ipucu"; } }, 2200);
+    };
     // Eşleşmeyen iki kart açıkken üçüncüye dokunulursa beklemeden kapanır, oyun akıcı kalır.
     const eslesmeyenleriKapat = () => {
-      clearTimeout(kapatZaman); kapatZaman = null;
+      clearTimeout(kapatZaman); clearTimeout(hayirZaman); kapatZaman = hayirZaman = null;
       acik.forEach(({ d }) => d.classList.remove("acik", "hayir"));
       acik = [];
     };
@@ -331,29 +377,40 @@
         if (bitti || !S.canli()) return;
         if (acik.length === 2) eslesmeyenleriKapat();
         if (d.classList.contains("acik")) return;
-        d.classList.add("acik"); acik.push({ d, foto }); titre(8);
+        d.classList.add("acik"); acik.push({ d, foto, n }); titre(8);
         if (acik.length < 2) return;
         hamle++; yaziGuncelle();
         const [a, b] = acik;
         if (a.foto === b.foto) {
           acik = [];
-          bulunan++; yaziGuncelle();
+          bulunan++; seri++; yaziGuncelle();
           setTimeout(() => { a.d.classList.add("bulundu"); b.d.classList.add("bulundu"); }, 380);
-          const [x, y] = merkez(d); kalp(x, y, 12); titre(25);
+          const [x, y] = merkez(d); kalp(x, y, 12 + Math.min(3, seri) * 2); titre(seri >= 2 ? [20, 30, 30] : 25);
           if (bulunan === top) bitir2();
+          else if (seri >= 2) soyle(Y("hafizaSeri", { n: seri }), "seri");
         } else {
-          setTimeout(() => { a.d.classList.add("hayir"); b.d.classList.add("hayir"); }, 450);
+          // Neredeyse: açılan kartlardan birinin eşi daha önce görülmüştü
+          const esiGoruldu = (k) => kartlar.some((f, i) => f === k.foto && i !== k.n && goruldu.has(i));
+          const yakin = esiGoruldu(b) || (esiGoruldu(a) && !goruldu.has(a.n));
+          seri = 0;
+          hayirZaman = setTimeout(() => { hayirZaman = null; a.d.classList.add("hayir"); b.d.classList.add("hayir"); }, 450);
           kapatZaman = setTimeout(() => { if (S.canli()) eslesmeyenleriKapat(); }, 1250);
+          if (yakin) { soyle(Y("hafizaYakin"), "yakin"); titre([8, 40, 8]); }
         }
+        goruldu.add(a.n); goruldu.add(b.n);
       };
       izgara.append(d);
     });
     async function bitir2() {
-      bitti = true;
+      bitti = true; clearTimeout(ipucuZaman);
+      const yeniRekor = !enIyi || hamle < enIyi;
+      if (yeniRekor) rekorYaz(rekorAd, hamle);
       await bekle(900); if (!S.canli()) return;
       izgara.classList.add("dalga"); titre([20, 40, 20]); kutlama(18);
       ipucu.remove();
       sonuc.append(el("p", "tepki gor", kac(Y("hafizaBitti", { hamle }))));
+      if (enIyi && yeniRekor && Y("yeniRekor")) sonuc.append(el("p", "oyun-istatistik", `<span class="rekor">${kac(Y("yeniRekor"))}</span>`));
+      else if (enIyi && Y("hafizaEnIyi")) sonuc.append(el("p", "oyun-istatistik", kac(Y("hafizaEnIyi", { hamle: enIyi }))));
       sonuc.append(kuponButonu(S, bitir));
       sonuc.classList.add("gor");
       requestAnimationFrame(() => sonuc.scrollIntoView({ behavior: "smooth", block: "nearest" }));
@@ -382,10 +439,11 @@
       noktalar.push({ x: ornek[j].x + (Math.random() - 0.5) * 0.03, y: ornek[j].y + (Math.random() - 0.5) * 0.03 });
     }
     const baglanti = []; // her yıldızın bağlandığı an (animasyon için)
-    let sira = 0, bittiAn = 0, W = 0, H = 0, dpr = Math.min(devicePixelRatio || 1, 2), ipucuAn = -9, basili = false;
+    let sira = 0, bittiAn = 0, W = 0, H = 0, dpr = Math.min(devicePixelRatio || 1, 2), ipucuAn = -9, basili = false, parmak = null;
     const ctx = cv.getContext("2d");
     const ekr = (q) => ({ x: W / 2 + q.x * W * 0.4, y: H * 0.49 + q.y * H * 0.4 });
-    const yaricap = () => Math.max(26, Math.min(W, H) * 0.1);
+    // Bağışlayıcı dokunma alanı: yalnız sıradaki yıldız sayıldığı için komşularla karışma derdi yok
+    const yaricap = () => Math.max(30, Math.min(W, H) * 0.12);
     function boyut() {
       const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
       W = w; H = h; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -456,6 +514,39 @@
         });
         ctx.stroke();
       }
+      // parmak basılıyken son yıldızdan parmağa uzanan ışık ipi
+      if (basili && parmak && sira > 0 && !bittiAn) {
+        const a = ekr(noktalar[sira - 1]);
+        const g = ctx.createLinearGradient(a.x, a.y, parmak.x, parmak.y);
+        g.addColorStop(0, "rgba(255,236,200,.85)"); g.addColorStop(1, "rgba(255,236,200,.08)");
+        ctx.strokeStyle = g; ctx.lineWidth = 2; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(parmak.x, parmak.y); ctx.stroke();
+        ctx.globalAlpha = 0.5; ctx.drawImage(sprite, parmak.x - 12, parmak.y - 12, 24, 24); ctx.globalAlpha = 1;
+      }
+      // bitiş: kalbin çevresinde dönen bir kuyruklu yıldız ve ortadan açılan ışık halkası
+      if (bittiAn && now > bittiAn) {
+        const k = (now - bittiAn) / 1400;
+        if (k < 1.15) {
+          const yol = noktalar.map(ekr); yol.push(yol[0]);
+          const uzun = [0]; for (let i = 1; i < yol.length; i++) uzun.push(uzun[i - 1] + Math.hypot(yol[i].x - yol[i - 1].x, yol[i].y - yol[i - 1].y));
+          const nokta = (u) => {
+            const d = Math.max(0, Math.min(1, u)) * uzun[uzun.length - 1]; let i = 1; while (i < uzun.length - 1 && uzun[i] < d) i++;
+            const q = (d - uzun[i - 1]) / ((uzun[i] - uzun[i - 1]) || 1); return { x: yol[i - 1].x + (yol[i].x - yol[i - 1].x) * q, y: yol[i - 1].y + (yol[i].y - yol[i - 1].y) * q };
+          };
+          for (let j = 9; j >= 0; j--) {
+            const u = kolay(k) - j * 0.014; if (u < 0 || u > 1) continue;
+            const pt = nokta(u), r = (16 - j * 1.3) * (k > 1 ? 1 - (k - 1) / 0.15 : 1);
+            if (r <= 0) continue;
+            ctx.globalAlpha = 1 - j / 10; ctx.drawImage(sprite, pt.x - r, pt.y - r, r * 2, r * 2);
+          }
+        }
+        const kh = (now - bittiAn - 250) / 1200;
+        if (kh > 0 && kh < 1) {
+          ctx.globalAlpha = 0.45 * (1 - kh); ctx.strokeStyle = "#f0d29a"; ctx.lineWidth = 1 + 3 * (1 - kh);
+          ctx.beginPath(); ctx.arc(W / 2, H * 0.47, kolay(kh) * W * 0.7, 0, 6.3); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
       // yıldızlar
       const R = yaricap();
       noktalar.forEach((q, i) => {
@@ -490,22 +581,31 @@
       const an = performance.now();
       for (let i = 0; i < adet; i++) { const a = Math.random() * 6.3, h = guc * (0.4 + Math.random() * 0.6); kivilcim.push({ x, y, vx: Math.cos(a) * h, vy: Math.sin(a) * h, r: 3 + Math.random() * 4, an, omur: 500 + Math.random() * 500 }); }
     };
+    // Noktanın [a,b] parçasına uzaklığı: hızlı kaydırmada iki olay arasında kalan yıldız da sayılır
+    const parcaUzak = (p, a, b) => {
+      const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy;
+      const t = l ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l)) : 0;
+      return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t));
+    };
     function dene(e, dokunus) {
       if (bittiAn || !W) return;
       const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * (W / r.width), y = (e.clientY - r.top) * (H / r.height);
-      const h = ekr(noktalar[sira]);
-      if (Math.hypot(h.x - x, h.y - y) > yaricap()) {
-        if (dokunus) { titre(8); ipucuAn = (performance.now() - t0) / 1000; }
-        return;
+      const once = !dokunus && parmak ? parmak : { x, y };
+      parmak = { x, y };
+      let vurdu = false;
+      while (sira < n && !bittiAn) {
+        const h = ekr(noktalar[sira]);
+        if (parcaUzak(h, once, parmak) > yaricap()) break;
+        baglanti[sira] = performance.now(); sira++; vurdu = true;
+        titre(10 + Math.min(10, sira)); kivilcimAt(h.x, h.y, 6, 26);
+        if (sira === 1) bilgi.textContent = Y("yildizDevam");
+        if (sira === n) tamamla();
       }
-      baglanti[sira] = performance.now(); sira++;
-      titre(12); kivilcimAt(h.x, h.y, 6, 26);
-      if (sira === 1) bilgi.textContent = Y("yildizDevam");
-      if (sira === n) tamamla();
+      if (!vurdu && dokunus) { titre(8); ipucuAn = (performance.now() - t0) / 1000; }
     }
     cv.addEventListener("pointerdown", (e) => { e.preventDefault(); basili = true; try { cv.setPointerCapture(e.pointerId); } catch (_) {} dene(e, true); });
     cv.addEventListener("pointermove", (e) => { if (basili) dene(e, false); });
-    const birak = () => { basili = false; };
+    const birak = () => { basili = false; parmak = null; };
     cv.addEventListener("pointerup", birak); cv.addEventListener("pointercancel", birak);
 
     async function tamamla() {
@@ -529,6 +629,9 @@
   }
 
   // ── (ek) kalpleri yakala ── düşen kalplere dokun; kaçanlar sorun değil, süre yok.
+  // Hareket gerçek zamana bağlıdır: yavaş telefonda kare atlasa da kalpler aynı hızda düşer (adil).
+  // İlerledikçe kalpler biraz hızlanır ve sıklaşır; kaçırmadan üst üste yakalananlar "seri" olur,
+  // ara sıra düşen altın kalp 2 sayılır.
   function kalpler(o, bitir) {
     const S = oturumAc(o.baslik, "kalpler");
     const bilgi = el("p", "panel-alt", kac(o.ipucu)); S.p.append(bilgi);
@@ -536,21 +639,29 @@
     const cv = el("canvas", "kalp-tuval"); S.p.append(cv);
     const sonuc = el("div", "hafiza-sonuc"); S.p.append(sonuc);
     const hedef = Math.max(3, o.hedef || 15);
-    let tutulan = 0, W = 0, H = 0, dpr = Math.min(devicePixelRatio || 1, 2), bitti = false, son = performance.now(), dogum = 0.4;
+    const sayacYazi = sayac.querySelector("span"), sayacCubuk = sayac.querySelector("i");
+    let tutulan = 0, seri = 0, enSeri = 0, dogan = 0, W = 0, H = 0, bitti = false, bittiAn = 0, son = performance.now(), dogum = 0.3;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
     const ctx = cv.getContext("2d");
+    const yazitipi = getComputedStyle(sayac).fontFamily || "Georgia, serif";
     const guncelle = () => {
-      sayac.querySelector("span").textContent = sablon(o.sayac, { n: tutulan, hedef });
-      sayac.querySelector("i").style.transform = `scaleX(${tutulan / hedef})`;
+      sayacYazi.textContent = sablon(o.sayac, { n: Math.min(tutulan, hedef), hedef });
+      sayacCubuk.style.transform = `scaleX(${Math.min(1, tutulan / hedef)})`;
     };
     guncelle();
     function boyut() { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; W = w; H = h; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
     boyut();
     const ro = window.ResizeObserver ? new ResizeObserver(boyut) : null;
     ro ? ro.observe(cv) : addEventListener("resize", boyut);
-    // kalp çizimleri önceden hazırlanır
-    const kalpResmi = (renk1, renk2) => {
-      const c = document.createElement("canvas"); c.width = c.height = 96; const g = c.getContext("2d");
-      g.translate(48, 52); g.scale(2.6, 2.6);
+    // kalp çizimleri bir kez hazırlanır (her karede yol çizmekten çok ucuz)
+    const kalpResmi = (renk1, renk2, parilti) => {
+      const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
+      if (parilti) {
+        const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+        r.addColorStop(0, "rgba(255,236,180,.75)"); r.addColorStop(0.5, "rgba(255,214,140,.25)"); r.addColorStop(1, "rgba(255,214,140,0)");
+        g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+      }
+      g.translate(64, 69); g.scale(parilti ? 2.7 : 3.5, parilti ? 2.7 : 3.5);
       g.beginPath(); g.moveTo(0, 12); g.bezierCurveTo(-16, 1, -14, -13, -6, -13); g.bezierCurveTo(-2, -13, 0, -10, 0, -8);
       g.bezierCurveTo(0, -10, 2, -13, 6, -13); g.bezierCurveTo(14, -13, 16, 1, 0, 12); g.closePath();
       const gr = g.createLinearGradient(0, -13, 0, 12); gr.addColorStop(0, renk1); gr.addColorStop(1, renk2);
@@ -558,61 +669,144 @@
       g.fillStyle = "rgba(255,255,255,.45)"; g.beginPath(); g.ellipse(-6, -7, 3, 1.8, -0.6, 0, 6.3); g.fill();
       return c;
     };
-    const resimler = [kalpResmi("#ffb3c4", "#d94f74"), kalpResmi("#ffd0da", "#e8788f"), kalpResmi("#ffe7b8", "#e6a85a")];
-    const dusen = [], patlama = [];
+    const resimler = [kalpResmi("#ffb3c4", "#d94f74"), kalpResmi("#ffd0da", "#e8788f"), kalpResmi("#ffc2d4", "#c2456b")];
+    const altinResim = kalpResmi("#fff3c8", "#e0a23c", true);
+    const dusen = [], patlama = [], kivilcim = [], dalga = [];
+
     function yeni() {
-      const b = Math.min(W, H) * (0.11 + Math.random() * 0.05);
-      dusen.push({ x: b / 2 + Math.random() * (W - b), y: -b, b, v: H * (0.16 + Math.random() * 0.1 + tutulan * 0.004), f: Math.random() * 6, s: 0.6 + Math.random() * 0.8, r: resimler[(Math.random() * resimler.length) | 0] });
+      const p = Math.min(1, tutulan / hedef);
+      const altin = dogan >= 5 && tutulan < hedef - 2 && Math.random() < 0.12;
+      dogan++;
+      const b = Math.max(42, Math.min(W, H) * (0.135 + Math.random() * 0.04));
+      // Bir öncekinin hemen yanına düşmesin: birkaç denemede boş bir sütun ara
+      let x = W / 2;
+      for (let d = 0; d < 5; d++) { x = b / 2 + Math.random() * (W - b); if (!dusen.some((k) => k.y < b * 1.6 && Math.abs(k.x - x) < b * 1.1)) break; }
+      dusen.push({
+        x, y: -b / 2, b, altin, f: Math.random() * 6, s: 0.6 + Math.random() * 0.8,
+        v: H * (0.15 + Math.random() * 0.07 + p * 0.1) * (altin ? 1.2 : 1),
+        r: altin ? altinResim : resimler[(Math.random() * resimler.length) | 0],
+      });
     }
+    function patlat(k, x, y, deger) {
+      const an = performance.now();
+      patlama.push({ x, y, b: k.b, r: k.r, an, deger, seri, altin: k.altin });
+      const adet = k.altin ? 12 : 7;
+      for (let i = 0; i < adet; i++) {
+        const a = (i / adet) * 6.28 + Math.random() * 0.5, h = k.b * (1.1 + Math.random() * 0.9);
+        kivilcim.push({ x, y, vx: Math.cos(a) * h, vy: Math.sin(a) * h - k.b * 0.6, an, omur: 550 + Math.random() * 350, b: k.b * (0.18 + Math.random() * 0.14), r: k.altin && i % 2 ? altinResim : k.r });
+      }
+    }
+
     function ciz(now) {
       if (!S.canli() || !cv.isConnected) { ro && ro.disconnect(); return; }
       requestAnimationFrame(ciz);
-      const dt = Math.min(0.05, (now - son) / 1000); son = now;
+      let dt = (now - son) / 1000; son = now;
+      if (dt > 0.25 || dt < 0) dt = 0;          // sekme arkadaydı: kalpler olduğu yerde beklesin
+      dt = Math.min(dt, 0.1);
       if (!W) return boyut();
-      if (!bitti && (dogum -= dt) <= 0) { yeni(); dogum = 0.55 + Math.random() * 0.5; }
+      if (!bitti) {
+        const ekranda = dusen.reduce((n, k) => n + (k.y > 0 ? 1 : 0), 0);
+        if (!ekranda) dogum = Math.min(dogum, 0.18);  // ekran hiç boş kalmasın
+        if ((dogum -= dt) <= 0 && dusen.length < 7) { yeni(); const p = Math.min(1, tutulan / hedef); dogum = 0.8 - p * 0.3 + Math.random() * 0.45; }
+      }
       ctx.clearRect(0, 0, W, H);
       for (let i = dusen.length - 1; i >= 0; i--) {
         const k = dusen[i];
-        k.y += (bitti ? -k.v * 2.2 : k.v) * dt; k.f += dt * k.s * 2;
-        const x = k.x + Math.sin(k.f) * k.b * 0.35;
-        if (k.y > H + k.b || k.y < -k.b * 2) { dusen.splice(i, 1); continue; }
-        const alt = Math.max(0, Math.min(1, (H - k.y) / (H * 0.15)));
-        ctx.globalAlpha = bitti ? 0.8 : alt;
+        k.y += (bitti ? -k.v * 2.4 : k.v) * dt; k.f += dt * k.s * 2;
+        const x = Math.max(k.b / 2, Math.min(W - k.b / 2, k.x + Math.sin(k.f) * k.b * 0.35));
+        if (k.y > H + k.b / 2) { dusen.splice(i, 1); seri = 0; continue; }   // kaçtı: seri biter (ceza yok)
+        if (k.y < -k.b * 2) { dusen.splice(i, 1); continue; }
+        const alt = Math.max(0, Math.min(1, (H + k.b * 0.3 - k.y) / (H * 0.15)));
+        ctx.globalAlpha = bitti ? 0.85 : alt;
+        const sk = k.altin ? 1 + 0.08 * Math.sin(now / 130) : 1, bb = k.b * sk * (k.altin ? 1.45 : 1);
         ctx.save(); ctx.translate(x, k.y); ctx.rotate(Math.sin(k.f * 0.8) * 0.25);
-        ctx.drawImage(k.r, -k.b / 2, -k.b / 2, k.b, k.b); ctx.restore();
+        ctx.drawImage(k.r, -bb / 2, -bb / 2, bb, bb); ctx.restore();
         k.cx = x;
       }
+      // dokunulan ama boşa giden yer: küçük bir halka (dokunuş algılandı)
+      for (let i = dalga.length - 1; i >= 0; i--) {
+        const d = dalga[i], k = (now - d.an) / 320;
+        if (k >= 1) { dalga.splice(i, 1); continue; }
+        ctx.globalAlpha = 0.45 * (1 - k); ctx.strokeStyle = "#ffd6df"; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(d.x, d.y, 6 + k * 18, 0, 6.3); ctx.stroke();
+      }
+      // yakalanan kalp büyüyüp söner, halkası açılır
+      ctx.textAlign = "center";
       for (let i = patlama.length - 1; i >= 0; i--) {
-        const p = patlama[i], k = (now - p.an) / 600;
+        const p = patlama[i], k = (now - p.an) / 750;
         if (k >= 1) { patlama.splice(i, 1); continue; }
-        ctx.globalAlpha = 1 - k; ctx.strokeStyle = "#ffd6df"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.b * (0.3 + k * 0.9), 0, 6.3); ctx.stroke();
-        ctx.fillStyle = "#f0d29a"; ctx.font = `italic ${Math.round(p.b * 0.4)}px Georgia, serif`; ctx.textAlign = "center";
-        ctx.fillText("+1", p.x, p.y - p.b * 0.4 - k * 26);
+        if (k < 0.35) {
+          const q = k / 0.35, bb = p.b * (1 + q * 0.7) * (p.altin ? 1.45 : 1);
+          ctx.globalAlpha = 1 - q; ctx.drawImage(p.r, p.x - bb / 2, p.y - bb / 2, bb, bb);
+        }
+        ctx.globalAlpha = 1 - k; ctx.strokeStyle = p.altin ? "#f0d29a" : "#ffd6df"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.b * (0.3 + kolay(k) * 0.9), 0, 6.3); ctx.stroke();
+        const yuk = kolay(Math.min(1, k * 1.6)) * 30, boy = Math.round(p.b * (p.altin ? 0.5 : 0.4));
+        ctx.fillStyle = "#f0d29a"; ctx.font = `italic ${boy}px ${yazitipi}`;
+        ctx.fillText("+" + p.deger, p.x, p.y - p.b * 0.45 - yuk);
+        if (p.seri >= 3) {
+          const buyuk = p.seri % 5 === 0;
+          ctx.fillStyle = buyuk ? "#fff1c8" : "#ffc1cc"; ctx.font = `italic ${Math.round(boy * (buyuk ? 0.85 : 0.65))}px ${yazitipi}`;
+          ctx.fillText(sablon(Y("kalplerSeri", { n: p.seri }) || "×{n}", { n: p.seri }), p.x, p.y - p.b * 0.45 - yuk - boy * 0.95);
+        }
+      }
+      for (let i = kivilcim.length - 1; i >= 0; i--) {
+        const s = kivilcim[i], k = (now - s.an) / s.omur;
+        if (k >= 1) { kivilcim.splice(i, 1); continue; }
+        const e = 1 - Math.pow(1 - k, 2);
+        ctx.globalAlpha = 1 - k * k;
+        const bb = s.b * (1 - k * 0.4);
+        ctx.drawImage(s.r, s.x + s.vx * e - bb / 2, s.y + s.vy * e + H * 0.25 * k * k - bb / 2, bb, bb);
+      }
+      // bitiş: ortadan yumuşak bir ışık dalgası
+      if (bittiAn) {
+        const k = (now - bittiAn) / 1100;
+        if (k < 1) {
+          ctx.globalAlpha = 0.5 * (1 - k); ctx.strokeStyle = "#f0d29a"; ctx.lineWidth = 3 * (1 - k) + 1;
+          ctx.beginPath(); ctx.arc(W / 2, H / 2, kolay(k) * Math.hypot(W, H) * 0.55, 0, 6.3); ctx.stroke();
+        }
       }
       ctx.globalAlpha = 1;
     }
+    const kolay = (k) => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3);
     requestAnimationFrame(ciz);
-    cv._kalpler = () => dusen.map((k) => ({ x: k.cx ?? k.x, y: k.y })); // otomatik test için
+    cv._kalpler = () => dusen.map((k) => ({ x: k.cx ?? k.x, y: k.y, altin: k.altin })); // otomatik test için
     cv.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       if (bitti || !W) return;
       const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * (W / r.width), y = (e.clientY - r.top) * (H / r.height);
+      // En yakın kalp; dokunuşun gecikmesi için kalbin düştüğü yönde biraz tolerans
       let en = -1, ed = Infinity;
-      dusen.forEach((k, i) => { const d = Math.hypot((k.cx ?? k.x) - x, k.y - y); if (d < ed) { ed = d; en = i; } });
-      if (en < 0 || ed > Math.max(30, dusen[en].b * 0.75)) return;
-      const k = dusen.splice(en, 1)[0];
-      patlama.push({ x: k.cx ?? k.x, y: k.y, b: k.b, an: performance.now() });
-      tutulan++; guncelle(); titre(12); kalp(e.clientX, e.clientY, 4);
-      sayac.classList.remove("pit"); void sayac.offsetWidth; sayac.classList.add("pit");
+      dusen.forEach((k, i) => {
+        let dy = k.y - y; if (dy > 0) dy = Math.max(0, dy - k.v * 0.2);
+        const d = Math.hypot((k.cx ?? k.x) - x, dy) / Math.max(38, k.b * (k.altin ? 1 : 0.9));
+        if (d < ed) { ed = d; en = i; }
+      });
+      if (en < 0 || ed > 1) { dalga.push({ x, y, an: performance.now() }); return; }
+      const k = dusen.splice(en, 1)[0], deger = k.altin ? 2 : 1;
+      tutulan += deger; seri++; enSeri = Math.max(enSeri, seri);
+      patlat(k, k.cx ?? k.x, k.y, deger);
+      guncelle();
+      if (seri >= 5 && seri % 5 === 0) { titre([18, 30, 18, 30, 40]); kalp(e.clientX, e.clientY, 10); }
+      else if (k.altin) { titre([15, 25, 30]); kalp(e.clientX, e.clientY, 8); }
+      else { titre(12); kalp(e.clientX, e.clientY, 4); }
+      sayac.classList.remove("pit", "altin-pit"); void sayac.offsetWidth; sayac.classList.add(k.altin ? "altin-pit" : "pit");
       if (tutulan >= hedef) tamam();
     });
     async function tamam() {
-      bitti = true; titre([30, 50, 30, 50, 90]); kutlama(22);
+      bitti = true; bittiAn = performance.now(); titre([30, 50, 30, 50, 90]); kutlama(22);
+      sayac.classList.add("dolu");
       const r = cv.getBoundingClientRect(); kalp(r.left + r.width / 2, r.top + r.height / 2, 24);
+      const eski = rekorOku("kalpler-seri"), yeniRekor = enSeri > eski && eski > 0;
+      if (enSeri > eski) rekorYaz("kalpler-seri", enSeri);
       await bekle(700); if (!S.canli()) return;
       bilgi.remove();
       sonuc.append(el("p", "tepki gor", kac(o.bitti)));
+      if (enSeri >= 3 && Y("kalplerEnSeri")) {
+        const s = el("p", "oyun-istatistik", kac(Y("kalplerEnSeri", { n: enSeri })));
+        if (yeniRekor) s.append(el("span", "rekor", kac(Y("yeniRekor"))));
+        sonuc.append(s);
+      }
       sonuc.append(kuponButonu(S, bitir));
       sonuc.classList.add("gor");
       requestAnimationFrame(() => sonuc.scrollIntoView({ behavior: "smooth", block: "nearest" }));

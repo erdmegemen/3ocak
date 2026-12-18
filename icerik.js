@@ -262,5 +262,14 @@ window.ICERIK = {
     oyunlarBaslik: "Oyunlar",
     oyunlarKuponlar: "Aşk kuponların ({n})",
     oyunlarSirlar: "Defterdeki sırlar ({n})",
+    // oyun cilası (oyunlar.js): seri, en iyi skor, küçük geri bildirimler
+    kalplerSeri: "seri ×{n}",               // kalpleri yakala: kaçırmadan üst üste yakalayınca
+    kalplerEnSeri: "Üst üste en çok {n} kalp yakaladın",
+    yeniRekor: "Yeni rekor! ✨",
+    hafizaMod: "{n} çift",                  // hafıza oyunu mod düğmeleri
+    hafizaEnIyi: "en iyi: {hamle} hamle",
+    hafizaYakin: "Eşini az önce görmüştün 👀",
+    hafizaSeri: "Üst üste {n}! ♥",
+    yarismaSoru: "Soru {n} / {toplam}",
   },
 };
