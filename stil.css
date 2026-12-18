@@ -465,3 +465,12 @@ html.duz #zarfKatman.aciliyor .duz-zarf{opacity:0;transform:scale(1.25);transiti
 html.duz #zarfKatman.aciliyor{visibility:visible}
 .yukleniyor{transition:opacity 1.4s ease,transform 1.6s ease,visibility 0s}
 .yukleniyor.gizli{transition:opacity 1.4s ease,transform 1.6s ease,visibility 0s linear 1.4s}
+/* gizli not kartı: kâğıt hissi, ince altın kenar */
+.not{background:radial-gradient(ellipse at 20% 0%,rgba(255,255,255,.8),transparent 60%),var(--krem);border:1px solid rgba(201,154,91,.4);
+  box-shadow:0 12px 34px rgba(0,0,0,.45),inset 0 0 0 3px var(--krem),inset 0 0 0 4px rgba(201,154,91,.22);text-wrap:balance;line-height:1.15}
+.kalp-sayac{min-height:40px;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+@media (min-width:1024px) and (min-height:700px){
+  .ev-menu{width:min(70vw,680px);flex-wrap:nowrap;gap:14px}
+  .ev-menu .ev-btn{flex:1 1 0;padding:20px 8px 16px;font-size:17px}
+  .ev-ikon{font-size:30px}
+}
