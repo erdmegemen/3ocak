@@ -233,3 +233,17 @@
   .gun{padding:5px 9px;gap:4px;font-size:12.5px}
   .gun-ikon{font-size:12px}
 }
+
+/* ── cila ── */
+/* boş kupon listesi: soluk, kesik çizgili bir "henüz yazılmamış" bilet */
+.kupon-liste:empty{display:block;position:relative;height:96px;margin:14px 6px 6px;border:1.5px dashed rgba(240,210,154,.28);border-radius:12px;
+  background:repeating-linear-gradient(135deg,rgba(240,210,154,.035) 0 6px,transparent 6px 12px)}
+.kupon-liste:empty::before{content:"🎟️";position:absolute;left:50%;top:50%;font-size:34px;line-height:1;transform:translate(-50%,-50%) rotate(-10deg);opacity:.35}
+.kupon-liste:empty::after{content:"";position:absolute;top:-1px;bottom:-1px;right:64px;border-left:1.5px dashed rgba(240,210,154,.2)}
+/* kuponda hafif kabartma gölgesi (maske kenarlarına dokunmadan) */
+.kupon{box-shadow:none}
+.kupon-liste .kupon,.bilet-sahne{filter:none}
+.kupon-yazi b{color:#3a2530}
+/* seçenekler ve satırlar: dokunma alanı */
+.oyun-satir,.sir-satir,.secenek{touch-action:manipulation}
+.kapat{font-family:system-ui,sans-serif;font-weight:300}
