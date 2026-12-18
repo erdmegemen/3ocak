@@ -265,5 +265,15 @@ window.ICERIK = {
 
     // final: kalp oluştuktan bir süre sonra beliren ipucu (ilk dokunuşta kaybolur; boşsa hiç görünmez)
     finalDokun: "kalbe kalp göndermek için dokun",
+
+    // oyun cilası (oyunlar.js): seri, en iyi skor, küçük geri bildirimler
+    kalplerSeri: "seri ×{n}",               // kalpleri yakala: kaçırmadan üst üste yakalayınca
+    kalplerEnSeri: "Üst üste en çok {n} kalp yakaladın",
+    yeniRekor: "Yeni rekor! ✨",
+    hafizaMod: "{n} çift",                  // hafıza oyunu mod düğmeleri
+    hafizaEnIyi: "en iyi: {hamle} hamle",
+    hafizaYakin: "Eşini az önce görmüştün 👀",
+    hafizaSeri: "Üst üste {n}! ♥",
+    yarismaSoru: "Soru {n} / {toplam}",
   },
 };
